@@ -45,8 +45,13 @@ enum Layout {
 
     static func ropeY(x: CGFloat, width: CGFloat) -> CGFloat {
         guard width > 0 else { return ropeTop }
-        let f = x / width
-        return ropeTop + 4 * sag(width: width) * f * (1 - f)
+        return ropeTop + sag(width: width) * ropeEnvelope(x: x, width: width)
+    }
+
+    static func ropeEnvelope(x: CGFloat, width: CGFloat) -> CGFloat {
+        let overhang = LineSag.anchorOverhang
+        let f = (x + overhang) / (width + 2 * overhang)
+        return max(0, 4 * f * (1 - f))
     }
 
     /// Photos hang `spacing` apart, centred. When there are more than the
@@ -73,20 +78,107 @@ enum Layout {
     }
 }
 
+/// Where the cards and knot hang. The flying cards use the same coordinates.
+@MainActor
+struct LineArrangement {
+    struct Card {
+        let item: Pegged
+        let x: CGFloat
+        let pinned: Bool
+        let out: Bool
+        let opacity: CGFloat
+        let loadVisibility: CGFloat
+    }
+
+    let cards: [Card]
+    let knotX: CGFloat?
+    let sag: LineSag
+    let loadedIDs: [UUID]
+    private let width: CGFloat
+
+    init(line: Line, width: CGFloat) {
+        self.width = width
+        // A search hangs the matches without a pinned end or scroll.
+        let shown = line.shown
+        let searching = line.isSearching
+        let pinned = searching ? 0 : line.pinnedLead
+        let pinnedEdge = Layout.pinnedEdge(count: shown.count, width: width,
+                                           visible: line.visibleCount, pinned: pinned)
+        func x(at index: Int) -> CGFloat {
+            Layout.x(index: index, count: shown.count, width: width, visible: line.visibleCount,
+                     scroll: searching ? 0 : line.scroll, pinned: pinned)
+        }
+        let knot: CGFloat?
+        if !searching, let last = shown.lastIndex(where: \.kept) {
+            let lastX = x(at: last)
+            let next = last + 1 < shown.count ? x(at: last + 1) : lastX + Layout.spacing
+            knot = pinnedEdge != nil ? lastX + Layout.spacing / 2 : (lastX + next) / 2
+        } else {
+            knot = nil
+        }
+        knotX = knot
+        let scrollStart = min(pinnedEdge == nil ? 0 : knot ?? 0, width)
+        let scrolls = Line.keepOnLine != nil && shown.count > line.visibleCount
+        let lead = Layout.anchorsPinned(pinned, visible: line.visibleCount) ? pinned : 0
+        let firstLoose = width / 2 + (CGFloat(lead) - CGFloat(line.visibleCount - 1) / 2) * Layout.spacing
+
+        cards = shown.enumerated().map { index, item in
+            let center = x(at: index)
+            let halfCard = Layout.cardWidth / 2
+            let isPinned = index < pinned
+            let loose = scrolls && !isPinned
+            let pastRight = loose && center + halfCard > width
+            let pastLeft = loose && center - halfCard < scrollStart
+            // Match the fade as photos slip behind the pinned end or an edge.
+            let fadeIn = loose ? min(1, max(0, (center - scrollStart) / max(1, firstLoose - scrollStart))) : 1
+            let edgeFade = min(1, max(0, min(center, width - center) / 90))
+            return Card(item: item, x: center, pinned: isPinned, out: pastLeft || pastRight,
+                        opacity: edgeFade * fadeIn * (pastRight ? 0.35 : 1),
+                        loadVisibility: edgeFade * fadeIn)
+        }
+
+        // A flying card reserves its resting spot so its flight lands on the
+        // same curve. Fallen slots still space the cards but carry no load.
+        let attached = cards.filter { !$0.item.falling && !$0.item.held }
+        loadedIDs = attached.map(\.item.id)
+        let loads = attached.compactMap { card -> LineSag.Load? in
+            guard card.loadVisibility > 0 else { return nil }
+            return LineSag.Load(x: card.x, weight: card.item.ropeWeight, visibility: card.loadVisibility)
+        }
+        sag = line.ropeSag(width: width, count: attached.count, loads: loads)
+    }
+
+    func ropeY(at x: CGFloat) -> CGFloat {
+        Layout.ropeY(x: x, width: width) + sag.offset(at: x)
+    }
+}
+
 struct LineView: View {
     @ObservedObject var line: Line
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var recoil: CGFloat = 0
+    @State private var settle: Task<Void, Never>?
 
-    /// While searching, only what matches hangs, from the left as on any
-    /// line: no knot, no pinned end, no scroll.
-    private var shown: [Pegged] { line.shown }
-    private var pinned: Int { line.isSearching ? 0 : line.pinnedLead }
-    private var scroll: CGFloat { line.isSearching ? 0 : line.scroll }
+    private struct Contacts: Equatable {
+        let attached: Set<UUID>
+        let shown: Set<UUID>
+    }
+
+    private var contacts: Contacts {
+        let attached = Set(line.items.lazy.filter { !$0.falling && !$0.held && !$0.flying }.map(\.id))
+        return Contacts(attached: attached, shown: attached.intersection(line.shown.map(\.id)))
+    }
 
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
+            let layout = LineArrangement(line: line, width: width)
+            let motion = line.revealed && !reduceMotion
+            let curve = RopeCurve(width: width, sag: layout.sag, pulse: motion ? recoil : 0)
             ZStack(alignment: .topLeading) {
-                Rope(width: width)
+                Rope(curve: curve).equatable()
+                    .id(motion)
+                    .transaction { if !motion { $0.animation = nil } }
 
                 if line.items.isEmpty {
                     Hint()
@@ -94,46 +186,32 @@ struct LineView: View {
                         .transition(.opacity)
                 }
 
-                if !line.isSearching, let x = knotX(width: width) {
+                if let x = layout.knotX {
                     Knot()
-                        .position(x: x, y: Layout.ropeY(x: x, width: width) + 0.5)
+                        .modifier(RopeAttachment(curve: curve, x: x, anchorY: 0.5, offsetY: 0.5))
                         .transition(.opacity)
                 }
 
-                ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
-                    let x = Layout.x(index: index, count: shown.count, width: width,
-                                     visible: line.visibleCount, scroll: scroll, pinned: pinned)
-                    // On a line that scrolls, a photo reaching the edge of the
-                    // screen, or the knot it slips behind, dims and stops taking
-                    // clicks as soon as it starts to.
-                    let bounds = index >= pinned ? scrollBounds(width: width) : nil
-                    let cardLeft = x - Layout.cardWidth / 2, cardRight = x + Layout.cardWidth / 2
-                    let out = bounds.map { cardLeft < $0.lowerBound || cardRight > $0.upperBound } == true
-                    // On the left it fades gradually: whole in the first place,
-                    // gone once halfway behind the limit.
-                    let fadeIn = bounds.map { bounds -> CGFloat in
-                        let gone = bounds.lowerBound - Layout.cardWidth / 2
-                        let rest = firstLooseX(width: width) - Layout.cardWidth / 2
-                        return min(1, max(0, (cardLeft - gone) / max(1, rest - gone)))
-                    } ?? 1
-                    let ropeY = Layout.ropeY(x: x, width: width)
-                    PeggedView(item: item, line: line)
-                        .frame(width: Layout.cardWidth, height: Layout.panelHeight - ropeY, alignment: .top)
-                        // Photos scrolled towards an edge fade out before they reach it.
-                        .opacity(min(1, max(0, min(x, width - x) / 90)) * fadeIn
-                                 * (bounds.map { cardRight > $0.upperBound } == true ? 0.35 : 1))
-                        .animation(.easeOut(duration: 0.2), value: out)
-                        .allowsHitTesting(!out)
-                        .zIndex(index < pinned ? 1 : 0)
+                ForEach(layout.cards, id: \.item.id) { card in
+                    PeggedView(item: card.item, line: line)
+                        .frame(width: Layout.cardWidth, alignment: .top)
+                        .opacity(card.opacity)
+                        .animation(.easeOut(duration: 0.2), value: card.out)
+                        .allowsHitTesting(!card.out)
+                        .zIndex(card.pinned ? 1 : 0)
                         // Left out of a search, a photo rises out of sight
                         // instead of falling: it is still on the line.
                         .transition(.opacity.combined(with: .offset(y: -40)))
-                        .position(x: x, y: ropeY - Layout.pinAbove + (Layout.panelHeight - ropeY) / 2)
+                        .modifier(RopeAttachment(curve: curve, x: card.x, anchorY: 0, offsetY: -Layout.pinAbove))
                 }
             }
-            .animation(.spring(response: 0.55, dampingFraction: 0.78), value: shown.map(\.id))
+            .animation(motion ? .easeInOut(duration: 0.28) : nil, value: layout.loadedIDs)
+            .animation(motion ? .easeInOut(duration: 0.28) : nil, value: line.maxItems)
+            .animation(motion ? .spring(response: 0.55, dampingFraction: 0.78) : nil,
+                       value: layout.cards.map(\.item.id))
             .animation(.easeInOut(duration: 0.3), value: line.items.isEmpty)
-            .animation(.spring(response: 0.55, dampingFraction: 0.78), value: line.items.map(\.kept))
+            .animation(motion ? .spring(response: 0.55, dampingFraction: 0.78) : nil,
+                       value: line.items.map(\.kept))
             // Tucked away, the whole line waits above the top edge and slides
             // out from under the menu bar, the way an auto-hiding Dock does.
             .offset(y: line.revealed ? 0 : -(Layout.panelHeight + 12))
@@ -143,44 +221,34 @@ struct LineView: View {
         .onPreferenceChange(HitRectsKey.self) { rects in
             line.hitRects = rects
         }
-    }
-
-    /// Where the first photo past the pinned ones hangs at rest on a
-    /// scrolling line: the first place, or the one just past the knot.
-    private func firstLooseX(width: CGFloat) -> CGFloat {
-        let newest = width / 2 + CGFloat(line.visibleCount - 1) * Layout.spacing / 2
-        let first = newest - CGFloat(line.visibleCount - 1) * Layout.spacing
-        let lead = Layout.anchorsPinned(pinned, visible: line.visibleCount) ? pinned : 0
-        return first + CGFloat(lead) * Layout.spacing
-    }
-
-    /// Where a photo on a scrolling line stops being whole in view: the
-    /// knot when pinned photos stay put, or else the left edge of the screen,
-    /// and the right edge. Nil on a line that does not scroll.
-    private func scrollBounds(width: CGFloat) -> ClosedRange<CGFloat>? {
-        guard Line.keepOnLine != nil, shown.count > line.visibleCount else { return nil }
-        let pinnedStay = Layout.pinnedEdge(count: shown.count, width: width,
-                                           visible: line.visibleCount, pinned: pinned) != nil
-        let start = pinnedStay ? knotX(width: width) ?? 0 : 0
-        // Reattaching to a Space window briefly gives the view zero width.
-        // Collapse the visible range while the knot is past the right edge.
-        return min(start, width)...width
-    }
-
-    /// Halfway between the last pinned photo and the next one, or half a
-    /// step past it when nothing hangs loose. The empty place a pinned photo
-    /// leaves still counts, so the knot stays put until the gaps close.
-    private func knotX(width: CGFloat) -> CGFloat? {
-        guard let last = line.items.lastIndex(where: \.kept) else { return nil }
-        let x = { (i: Int) in Layout.x(index: i, count: line.items.count, width: width,
-                                       visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead) }
-        // On a line that scrolls, the pinned photos stay put, and the knot with them.
-        if Layout.pinnedEdge(count: line.items.count, width: width,
-                             visible: line.visibleCount, pinned: line.pinnedLead) != nil {
-            return x(last) + Layout.spacing / 2
+        .onChange(of: contacts) { before, after in
+            guard line.revealed, !reduceMotion else { return }
+            let landed = after.attached.subtracting(before.attached).intersection(after.shown)
+            let dropped = before.attached.subtracting(after.attached).intersection(before.shown)
+            guard !landed.isEmpty || !dropped.isEmpty else { return }
+            tremble(landed.count >= dropped.count ? 2 : -2)
         }
-        let next = last + 1 < line.items.count ? x(last + 1) : x(last) + Layout.spacing
-        return (x(last) + next) / 2
+        .onChange(of: line.revealed) { _, shown in if !shown { stopTremble() } }
+        .onChange(of: reduceMotion) { _, reduced in if reduced { stopTremble() } }
+        .onDisappear(perform: stopTremble)
+    }
+
+    private func tremble(_ impulse: CGFloat) {
+        guard recoil != impulse else { return }
+        settle?.cancel()
+        withAnimation(.easeOut(duration: 0.10)) { recoil = impulse }
+        settle = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled else { return }
+            withAnimation(.interpolatingSpring(stiffness: 150, damping: 8.5)) { recoil = 0 }
+            settle = nil
+        }
+    }
+
+    private func stopTremble() {
+        settle?.cancel()
+        settle = nil
+        recoil = 0
     }
 }
 
@@ -221,24 +289,14 @@ private struct Hint: View {
 /// A thin, neutral line: a mid gray core with a faint highlight and a soft
 /// shadow, so it reads on light and dark backgrounds alike. It fades out at
 /// both ends so it seems to come from beyond the screen.
-struct Rope: View {
-    let width: CGFloat
-
-    private var path: Path {
-        Path { p in
-            let top = Layout.ropeTop
-            p.move(to: CGPoint(x: -20, y: top))
-            p.addQuadCurve(
-                to: CGPoint(x: width + 20, y: top),
-                control: CGPoint(x: width / 2, y: top + 2 * Layout.sag(width: width)))
-        }
-    }
+private struct Rope: View, Equatable {
+    let curve: RopeCurve
 
     var body: some View {
         ZStack {
-            path.stroke(Color.black.opacity(0.22), lineWidth: 1.4).offset(y: 1.2).blur(radius: 1.2)
-            path.stroke(Color(white: 0.55), lineWidth: 1.2)
-            path.stroke(Color.white.opacity(0.45), lineWidth: 0.4).offset(y: -0.35)
+            curve.stroke(Color.black.opacity(0.22), lineWidth: 1.4).offset(y: 1.2).blur(radius: 1.2)
+            curve.stroke(Color(white: 0.55), lineWidth: 1.2)
+            curve.stroke(Color.white.opacity(0.45), lineWidth: 0.4).offset(y: -0.35)
         }
         .mask(
             LinearGradient(stops: [
@@ -249,6 +307,109 @@ struct Rope: View {
             ], startPoint: .leading, endPoint: .trailing)
         )
         .allowsHitTesting(false)
+    }
+}
+
+/// Sample the animated curve at the clip's animated x, so a card that
+/// changes slots follows the rope throughout the move.
+private struct RopeAttachment: GeometryEffect {
+    var curve: RopeCurve
+    var x: CGFloat
+    let anchorY: CGFloat
+    let offsetY: CGFloat
+
+    var animatableData: AnimatablePair<RopeCurve.Offsets, CGFloat> {
+        get { AnimatablePair(curve.animatableData, x) }
+        set {
+            curve.animatableData = newValue.first
+            x = newValue.second
+        }
+    }
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: x - size.width / 2,
+                                              y: curve.y(at: x) + offsetY - anchorY * size.height))
+    }
+}
+
+/// While the curve rests there is no display link or animation timer.
+struct RopeCurve: Shape, Equatable {
+    private static let segments = 96
+    let width: CGFloat
+    var animatableData: Offsets { get { offsets } set { offsets = newValue } }
+    private var offsets: Offsets
+    private var step: CGFloat { (width + 2 * LineSag.anchorOverhang) / CGFloat(Self.segments) }
+
+    init(width: CGFloat, sag: LineSag, pulse: CGFloat) {
+        self.width = width
+        let overhang = LineSag.anchorOverhang
+        let span = width + 2 * overhang
+        offsets = Offsets(values: (0...Self.segments).map { i in
+            let x = CGFloat(i) * span / CGFloat(Self.segments) - overhang
+            return sag.offset(at: x) + pulse * Layout.ropeEnvelope(x: x, width: width)
+        })
+    }
+
+    /// The same cubic used by the path, evaluated at the clip's x.
+    func y(at x: CGFloat) -> CGFloat {
+        let base = Layout.ropeY(x: x, width: width)
+        let index = (x + LineSag.anchorOverhang) / step
+        guard index > 0, index < CGFloat(Self.segments) else { return base }
+        let segment = Int(index)
+        let t = index - CGFloat(segment), remaining = 1 - t
+        let (first, second) = controls(for: segment)
+        return base + remaining * remaining * (remaining * offsets.values[segment] + 3 * t * first)
+                    + t * t * (3 * remaining * second + t * offsets.values[segment + 1])
+    }
+
+    private func controls(for segment: Int) -> (CGFloat, CGFloat) {
+        let values = offsets.values
+        func slope(at index: Int) -> CGFloat {
+            let left = values[index] - values[max(0, index - 1)]
+            let right = values[min(Self.segments, index + 1)] - values[index]
+            if index == 0 { return right }
+            if index == Self.segments { return left }
+            guard left * right > 0 else { return 0 }
+            return 2 * left * right / (left + right)
+        }
+        return (values[segment] + slope(at: segment) / 3,
+                values[segment + 1] - slope(at: segment + 1) / 3)
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let overhang = LineSag.anchorOverhang
+        let top = Layout.ropeTop
+        let values = offsets.values
+        var path = Path()
+        path.move(to: CGPoint(x: -overhang, y: top))
+        if values.allSatisfy({ $0 == 0 }) {
+            // Keep the original drawing, including its ends beyond the screen.
+            path.addQuadCurve(to: CGPoint(x: width + overhang, y: top),
+                              control: CGPoint(x: width / 2, y: top + 2 * Layout.sag(width: width)))
+            return path
+        }
+        for i in 0..<Self.segments {
+            let x = CGFloat(i) * step - overhang, next = x + step
+            let y = Layout.ropeY(x: x, width: width), nextY = Layout.ropeY(x: next, width: width)
+            let middle = 2 * Layout.ropeY(x: x + step / 2, width: width) - (y + nextY) / 2
+            let (first, second) = controls(for: i)
+            // Each piece of the old parabola stays exact. Only the extra
+            // sag is interpolated between the points sampled for animation.
+            path.addCurve(to: CGPoint(x: next, y: nextY + values[i + 1]),
+                          control1: CGPoint(x: x + step / 3, y: (y + 2 * middle) / 3 + first),
+                          control2: CGPoint(x: next - step / 3, y: (nextY + 2 * middle) / 3 + second))
+        }
+        return path
+    }
+
+    struct Offsets: VectorArithmetic {
+        var values: [CGFloat]
+
+        static var zero: Self { Self(values: Array(repeating: 0, count: segments + 1)) }
+        static func + (lhs: Self, rhs: Self) -> Self { Self(values: zip(lhs.values, rhs.values).map(+)) }
+        static func - (lhs: Self, rhs: Self) -> Self { Self(values: zip(lhs.values, rhs.values).map(-)) }
+        mutating func scale(by rhs: Double) { values = values.map { $0 * rhs } }
+        var magnitudeSquared: Double { values.reduce(0) { $0 + Double($1 * $1) } }
     }
 }
 

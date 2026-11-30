@@ -9,7 +9,8 @@ let log = Logger(subsystem: "app.tendedero.Tendedero", category: "line")
 struct Pegged: Identifiable, Equatable {
     let id = UUID()
     let url: URL
-    var thumb: NSImage
+    private(set) var thumb: NSImage
+    private(set) var ropeWeight: CGFloat
     /// Every photo hangs a little crooked, like on a real line.
     let tilt = Double.random(in: -2.5...2.5)
     var falling = false
@@ -26,8 +27,21 @@ struct Pegged: Identifiable, Equatable {
     /// A screen recording rather than a screenshot.
     var isRecording: Bool { Tendedero.isRecording(url) }
 
+    fileprivate init?(url: URL) {
+        guard let thumbnail = lineThumbnail(url) else { return nil }
+        self.url = url
+        thumb = thumbnail.image
+        ropeWeight = thumbnail.weight
+    }
+
+    fileprivate mutating func replaceThumbnail(_ thumbnail: (image: NSImage, weight: CGFloat)) {
+        thumb = thumbnail.image
+        ropeWeight = thumbnail.weight
+    }
+
     static func == (a: Pegged, b: Pegged) -> Bool {
-        a.id == b.id && a.falling == b.falling && a.flying == b.flying && a.kept == b.kept && a.byHand == b.byHand && a.held == b.held && a.thumb === b.thumb
+        a.id == b.id && a.falling == b.falling && a.flying == b.flying && a.kept == b.kept
+            && a.byHand == b.byHand && a.held == b.held && a.thumb === b.thumb && a.ropeWeight == b.ropeWeight
     }
 }
 
@@ -56,13 +70,23 @@ final class Line: ObservableObject {
     /// uses them to only catch clicks over photos and let the rest through.
     var hitRects: [UUID: CGRect] = [:]
 
-    var maxItems = 8
+    @Published var maxItems = 8
     /// How many photos fit across the screen. With Keep on line set, the
     /// line can hold more, and the rest are reached by scrolling.
-    var visibleCount = 8
+    @Published var visibleCount = 8
     /// How far the line is scrolled towards older photos, in points; 0 shows
     /// the newest.
     @Published var scroll: CGFloat = 0
+
+    private var cachedSag: (width: CGFloat, count: Int, capacity: Int, loads: [LineSag.Load], sag: LineSag)?
+
+    func ropeSag(width: CGFloat, count: Int, loads: [LineSag.Load]) -> LineSag {
+        if let cachedSag, cachedSag.width == width, cachedSag.count == count,
+           cachedSag.capacity == maxItems, cachedSag.loads == loads { return cachedSag.sag }
+        let sag = LineSag(width: width, occupiedCount: count, capacity: maxItems, loads: loads)
+        cachedSag = (width, count, maxItems, loads, sag)
+        return sag
+    }
 
     /// Keep on line, from the menu bar: how many photos the line keeps, or
     /// nil for as many as fit across the screen.
@@ -135,8 +159,7 @@ final class Line: ObservableObject {
     @discardableResult
     func hang(_ url: URL, quietly: Bool = false, flying: Bool = false) -> UUID? {
         guard !items.contains(where: { $0.url == url && !$0.falling }),
-              let thumb = makeThumbnail(url) else { return nil }
-        var item = Pegged(url: url, thumb: thumb)
+              var item = Pegged(url: url) else { return nil }
         item.flying = flying
         // The line moves anyway for a new photo, so the gaps close with it.
         sweepFallen()
@@ -631,8 +654,8 @@ final class Line: ObservableObject {
     /// After editing, the photo on the line shows the new version.
     func reloadThumbnail(for url: URL) {
         guard let i = items.firstIndex(where: { $0.url == url && !$0.falling }),
-              let thumb = makeThumbnail(url) else { return }
-        items[i].thumb = thumb
+              let thumbnail = lineThumbnail(url) else { return }
+        items[i].replaceThumbnail(thumbnail)
         indexForSearch()
     }
 
@@ -657,7 +680,7 @@ final class Line: ObservableObject {
     /// After a change of size, every photo is redrawn sharp at the new one.
     func reloadThumbnails() {
         for i in items.indices where !items[i].falling {
-            if let thumb = makeThumbnail(items[i].url) { items[i].thumb = thumb }
+            if let thumbnail = lineThumbnail(items[i].url) { items[i].replaceThumbnail(thumbnail) }
         }
     }
 
@@ -735,8 +758,7 @@ final class Line: ObservableObject {
                 back.insert(existing.id)
                 continue
             }
-            guard let thumb = makeThumbnail(url) else { continue }
-            var item = Pegged(url: url, thumb: thumb)
+            guard var item = Pegged(url: url) else { continue }
             item.kept = photo.kept
             item.byHand = photo.byHand
             if let gap = items.firstIndex(where: { $0.falling && $0.url == photo.url }) {
@@ -930,8 +952,7 @@ final class Line: ObservableObject {
         let byHand = Set(UserDefaults.standard.stringArray(forKey: byHandKey) ?? [])
         for path in paths where FileManager.default.fileExists(atPath: path) {
             let url = URL(fileURLWithPath: path)
-            guard !items.contains(where: { $0.url == url }), let thumb = makeThumbnail(url) else { continue }
-            var item = Pegged(url: url, thumb: thumb)
+            guard !items.contains(where: { $0.url == url }), var item = Pegged(url: url) else { continue }
             item.byHand = byHand.contains(path)
             item.kept = kept.contains(path) || item.byHand
             items.append(item)
@@ -1025,9 +1046,18 @@ func lightPageRTF(_ data: Data) -> Data {
 /// line does not hang it again.
 let selfCopyType = NSPasteboard.PasteboardType("app.tendedero.SelfCopy")
 
+/// Measure the original so the menu's card size does not change its weight.
+private func lineThumbnail(_ url: URL) -> (image: NSImage, weight: CGFloat)? {
+    var pixelArea: Double?
+    guard let image = makeThumbnail(url, readPixelArea: { pixelArea = $0 }) else { return nil }
+    let weight = isText(url) ? LineSag.noteWeight : LineSag.photoWeight(pixelArea: pixelArea)
+    return (image, weight)
+}
+
 /// The default size covers a card at twice its size in points, as on a
 /// Retina screen, and no more: every photo on the line keeps one in memory.
-func makeThumbnail(_ url: URL, maxPixels: Int = Int(320 * Layout.size.scale), full: Bool = false) -> NSImage? {
+func makeThumbnail(_ url: URL, maxPixels: Int = Int(320 * Layout.size.scale), full: Bool = false,
+                   readPixelArea: ((Double) -> Void)? = nil) -> NSImage? {
     if isRecording(url) { return firstFrame(url, maxPixels: maxPixels) }
     if isText(url) { return MainActor.assumeIsolated { noteCard(url, maxPixels: maxPixels, full: full) } }
     guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
@@ -1037,6 +1067,12 @@ func makeThumbnail(_ url: URL, maxPixels: Int = Int(320 * Layout.size.scale), fu
         kCGImageSourceThumbnailMaxPixelSize: maxPixels,
     ]
     guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+    if let readPixelArea,
+       let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+       let width = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+       let height = properties[kCGImagePropertyPixelHeight] as? NSNumber {
+        readPixelArea(width.doubleValue * height.doubleValue)
+    }
     return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
 }
 
