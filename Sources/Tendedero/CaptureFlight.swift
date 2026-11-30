@@ -41,7 +41,8 @@ final class CaptureFlight {
     private let clip = CAGradientLayer()
 
     private let from: CGRect
-    private let to: CGRect
+    private var to: CGRect
+    private let destination: (() -> CGRect?)?
     private let tilt: CGFloat
     private var falling = false
     private var duration: CFTimeInterval = CaptureFlight.duration
@@ -57,11 +58,14 @@ final class CaptureFlight {
 
     /// - Parameters:
     ///   - from: the captured area, in screen coordinates.
-    ///   - to: the card's frame on the line, in screen coordinates, unrotated.
+    ///   - to: the card's initial frame on the line, in screen coordinates, unrotated.
     ///   - tilt: the card's resting tilt in degrees, clockwise, as SwiftUI uses.
+    ///   - destination: the updated card frame, or nil to keep the last frame.
     static func fly(image: CGImage, from: CGRect, to: CGRect, tilt: CGFloat, on screen: NSScreen,
+                    destination: (() -> CGRect?)? = nil,
                     completion: @escaping () -> Void) {
-        let flight = CaptureFlight(image: image, from: from, to: to, tilt: tilt, screen: screen)
+        let flight = CaptureFlight(image: image, from: from, to: to, tilt: tilt, screen: screen,
+                                   destination: destination)
         current.append(flight)
         flight.completion = { [weak flight] in
             completion()
@@ -88,10 +92,12 @@ final class CaptureFlight {
         flight.run()
     }
 
-    private init(image: CGImage, from: CGRect, to: CGRect, tilt: CGFloat, screen: NSScreen) {
+    private init(image: CGImage, from: CGRect, to: CGRect, tilt: CGFloat, screen: NSScreen,
+                 destination: (() -> CGRect?)? = nil) {
         self.from = from
         self.to = to
         self.tilt = tilt
+        self.destination = destination
         window = NSPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel],
                          backing: .buffered, defer: false)
         window.isOpaque = false
@@ -194,6 +200,7 @@ final class CaptureFlight {
     }
 
     private func update(_ raw: Double) {
+        if let frame = destination?() { to = frame }
         let k = CGFloat(Self.easeInOutCubic(raw))
         let chrome = Float(Self.smooth(Double(k), 0.35, 1))
         let origin = window.frame.origin
