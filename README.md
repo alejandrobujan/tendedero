@@ -55,6 +55,7 @@ Rest the pointer in the middle of the menu bar and it glides down. Move away and
 | Drag into a folder | Keep it there. It leaves the line. |
 | Drag to the Trash, or click the cross | Let it go. |
 | Shift-click | Select several. Their menu, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> and a drag act on them all. <kbd>Esc</kbd> or a plain click clears it. |
+| Pull down an empty stretch of rope past the knot, then release | Take down loose items. A short pull cancels. While the search field is open, the rope cannot be pulled. |
 | <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> with the pointer on the line | Undo what you just did: let go, pin or save to the Desktop, a whole selection included. |
 | <kbd>Space</kbd> with the pointer on a photo | Take a quick look. |
 | <kbd>⌫</kbd> with the pointer on a photo | Let it go, as its corner button does. |

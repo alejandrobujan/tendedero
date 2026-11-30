@@ -57,6 +57,7 @@ Leva o punteiro ao centro da barra de menús e a corda baixa. Apártao e desapar
 | Arrastrar a un cartafol | Queda alí e sae da corda. |
 | Arrastrar á Papeleira ou facer clic na cruz | Desfaste dela. |
 | Maiús-clic | Selecciona varias. O seu menú, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> e arrastrar actúan sobre todas. <kbd>Esc</kbd> ou un clic normal desfán a selección. |
+| Tira cara abaixo dun tramo baleiro da corda despois do nó e sóltao | Descolga os elementos soltos. Un tirón curto cancela a acción. Non se pode tirar da corda mentres a busca está aberta. |
 | <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> co punteiro na corda | Desfai o que acabas de facer: soltar, fixar ou gardar no Escritorio, incluída unha selección enteira. |
 | <kbd>Espazo</kbd> co punteiro nunha foto | Bótalle unha ollada. |
 | <kbd>⌫</kbd> co punteiro nunha foto | Sóltaa, como o seu botón da esquina. |

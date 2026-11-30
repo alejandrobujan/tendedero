@@ -57,6 +57,7 @@ Pare o ponteiro no meio da barra de menus e o varal desce. Afaste-o e ele some.
 | Arrastar para uma pasta | Guarda a imagem ali. Ela sai do varal. |
 | Arrastar para o Lixo, ou clicar no X | Desapegue. |
 | Shift + clique | Seleciona várias. O menu, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> e arrastar agem sobre todas. <kbd>Esc</kbd> ou um clique normal limpa a seleção. |
+| Puxe para baixo um trecho vazio do varal depois do nó e solte | Retira os itens soltos. Um puxão curto cancela a ação. Não dá para puxar o varal com a busca aberta. |
 | <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> com o ponteiro no varal | Desfaz o que você acabou de fazer: soltar, fixar ou salvar na Mesa, inclusive uma seleção inteira. |
 | <kbd>Espaço</kbd> com o ponteiro numa foto | Dê uma olhada rápida. |
 | <kbd>⌫</kbd> com o ponteiro numa foto | Solte-a, como o botão do canto dela. |

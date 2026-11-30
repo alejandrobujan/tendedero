@@ -42,6 +42,10 @@ final class Line: ObservableObject {
     private var copyGeneration = 0
     @Published var draggingID: UUID?
     @Published var pressedID: UUID?
+    /// The overlay draws these cards while the rope is being pulled.
+    @Published var ropeOverlayIDs: Set<UUID>?
+    var ropeInteractionActive: Bool { ropeOverlayIDs != nil }
+    @Published var hidesEmptyRope = false
     /// Whether the line has slid down into view.
     @Published var revealed = false {
         didSet {
@@ -77,8 +81,8 @@ final class Line: ObservableObject {
 
 
     var soundOn: Bool {
-        get { !UserDefaults.standard.bool(forKey: "soundOff") }
-        set { UserDefaults.standard.set(!newValue, forKey: "soundOff") }
+        get { !defaults.bool(forKey: "soundOff") }
+        set { defaults.set(!newValue, forKey: "soundOff") }
     }
 
     var liveCount: Int { items.filter { !$0.falling }.count }
@@ -115,11 +119,23 @@ final class Line: ObservableObject {
     private let storeKey = "pegged"
     private let pasteboard: NSPasteboard
     private let desktop: URL
+    private let defaults: UserDefaults
+    private let inboxFolder: URL
+    private let trashFile: (URL) throws -> URL?
 
     init(pasteboard: NSPasteboard = .general,
-         desktop: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")) {
+         desktop: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop"),
+         defaults: UserDefaults = .standard, inboxFolder: URL = Inbox.folder,
+         trashFile: @escaping (URL) throws -> URL? = { url in
+             var result: NSURL?
+             try FileManager.default.trashItem(at: url, resultingItemURL: &result)
+             return result as URL?
+         }) {
         self.pasteboard = pasteboard
         self.desktop = desktop
+        self.defaults = defaults
+        self.inboxFolder = inboxFolder
+        self.trashFile = trashFile
         restore()
         search.onChange = { [weak self] in self?.objectWillChange.send() }
         // What already hangs is read once, a moment after launch.
@@ -168,10 +184,10 @@ final class Line: ObservableObject {
     /// A click on a held photo's faded trace: it comes back.
     var onHangBack: ((UUID) -> Void)?
 
-    func drop(_ id: UUID, quietly: Bool = false) {
+    func drop(_ id: UUID, quietly: Bool = false, animate: Bool = true) {
         guard let i = items.firstIndex(where: { $0.id == id }), !items[i].falling else { return }
         selectedIDs.remove(id)
-        onFall?(items[i])
+        if animate { onFall?(items[i]) }
         items[i].falling = true
         hitRects[id] = nil
         save()
@@ -198,9 +214,18 @@ final class Line: ObservableObject {
     }
 
     /// "Take everything down": every photo past the knot goes the way of its
-    /// corner cross. What you hung by hand stays.
+    /// corner cross. Pinned and held items stay.
+    var takeDownItems: [Pegged] { items.filter { !$0.falling && !$0.kept && !$0.held } }
+
     func clear() {
-        takeDown(items.filter { !$0.falling && !$0.kept && !$0.held })
+        takeDown(takeDownItems)
+    }
+
+    /// The overlay supplies the fall. Keep the normal file handling and undo
+    /// for the items that were eligible both at mouse-down and at release.
+    func discardForRope(_ snapshot: Set<UUID>) -> Set<UUID> {
+        guard !isSearching else { return [] }
+        return discardTogether(takeDownItems.filter { snapshot.contains($0.id) }, animate: false)
     }
 
     /// The photos hung before (left) or after (right) this one.
@@ -403,13 +428,21 @@ final class Line: ObservableObject {
 
     func discard(_ ids: [UUID]) {
         guard canDiscard(ids) else { NSSound.beep(); return }
-        let photos = actionItems(ids)
+        discardTogether(actionItems(ids))
+    }
+
+    @discardableResult
+    private func discardTogether(_ photos: [Pegged], animate: Bool = true) -> Set<UUID> {
         let step = UUID()
         // Finish the whole action before an undo can run. New arrivals are
         // not part of this snapshot, and failed removals stay selected.
+        var removed: Set<UUID> = []
         for (n, item) in photos.enumerated() {
-            discard(item.id, quietly: n > 0, step: step)
+            if discard(item.id, quietly: n > 0, step: step, animate: animate) {
+                removed.insert(item.id)
+            }
         }
+        return removed
     }
 
     func pin(_ ids: [UUID]) {
@@ -448,18 +481,17 @@ final class Line: ObservableObject {
     /// `step` is what Put back brings it back with. Nil when the line lets
     /// a photo go by itself, which is not undone.
     @discardableResult
-    func trash(_ id: UUID, quietly: Bool = false, step: UUID? = UUID()) -> Bool {
+    func trash(_ id: UUID, quietly: Bool = false, step: UUID? = UUID(), animate: Bool = true) -> Bool {
         guard let item = items.first(where: { $0.id == id }) else { return false }
         let index = liveIndex(of: id)
         do {
-            var trashed: NSURL?
-            try FileManager.default.trashItem(at: item.url, resultingItemURL: &trashed)
-            if let trashed { clipboardFollows(item.url, to: trashed as URL) }
+            let trashed = try trashFile(item.url)
+            if let trashed { clipboardFollows(item.url, to: trashed) }
             log.notice("Trashed \(item.url.lastPathComponent, privacy: .public)")
             if soundOn && !quietly { Line.trashSound?.play() }
-            drop(id, quietly: true)
+            drop(id, quietly: true, animate: animate)
             if let step, let index {
-                remember(TakenDown(url: item.url, index: index, trashed: trashed as URL?, kept: item.kept, byHand: item.byHand), in: step)
+                remember(TakenDown(url: item.url, index: index, trashed: trashed, kept: item.kept, byHand: item.byHand), in: step)
             }
             return true
         } catch {
@@ -479,7 +511,7 @@ final class Line: ObservableObject {
     func isInInbox(_ id: UUID) -> Bool {
         guard let item = items.first(where: { $0.id == id }) else { return false }
         // Copied text and links are Tendedero's own files too.
-        return item.url.standardizedFileURL.path.hasPrefix(Inbox.folder.standardizedFileURL.path + "/")
+        return item.url.standardizedFileURL.path.hasPrefix(inboxFolder.standardizedFileURL.path + "/")
             || NoteFolder.contains(item.url)
     }
 
@@ -511,13 +543,15 @@ final class Line: ObservableObject {
 
     /// The corner cross and "Take down" both end up here. A pinned photo is
     /// never sent to the Trash: it only leaves the line.
-    func discard(_ id: UUID, quietly: Bool = false, step: UUID = UUID()) {
-        if isInInbox(id), items.first(where: { $0.id == id })?.kept == false {
-            trash(id, quietly: quietly, step: step)
-        } else if let item = items.first(where: { $0.id == id && !$0.falling }), let index = liveIndex(of: id) {
-            drop(id, quietly: quietly)
-            remember(TakenDown(url: item.url, index: index, trashed: nil, kept: item.kept, byHand: item.byHand), in: step)
+    @discardableResult
+    func discard(_ id: UUID, quietly: Bool = false, step: UUID = UUID(), animate: Bool = true) -> Bool {
+        guard let item = items.first(where: { $0.id == id && !$0.falling }), let index = liveIndex(of: id) else { return false }
+        if isInInbox(id), !item.kept {
+            return trash(id, quietly: quietly, step: step, animate: animate)
         }
+        drop(id, quietly: quietly, animate: animate)
+        remember(TakenDown(url: item.url, index: index, trashed: nil, kept: item.kept, byHand: item.byHand), in: step)
+        return true
     }
 
     /// Moves along a line that holds more than fit, from a scroll gesture.
@@ -916,18 +950,18 @@ final class Line: ObservableObject {
     private func save() {
         let live = items.filter { !$0.falling }
         search.update(live.map(\.url))
-        UserDefaults.standard.set(live.map(\.url.path), forKey: storeKey)
-        UserDefaults.standard.set(live.filter(\.kept).map(\.url.path), forKey: keptKey)
-        UserDefaults.standard.set(live.filter(\.byHand).map(\.url.path), forKey: byHandKey)
+        defaults.set(live.map(\.url.path), forKey: storeKey)
+        defaults.set(live.filter(\.kept).map(\.url.path), forKey: keptKey)
+        defaults.set(live.filter(\.byHand).map(\.url.path), forKey: byHandKey)
     }
 
     /// Everything comes back as it was. This runs before the line knows its
     /// screen, so the capacity is still the default one: hanging through
     /// `hang` would let photos fall off a wide screen's line at every launch.
     private func restore() {
-        let paths = UserDefaults.standard.stringArray(forKey: storeKey) ?? []
-        let kept = Set(UserDefaults.standard.stringArray(forKey: keptKey) ?? [])
-        let byHand = Set(UserDefaults.standard.stringArray(forKey: byHandKey) ?? [])
+        let paths = defaults.stringArray(forKey: storeKey) ?? []
+        let kept = Set(defaults.stringArray(forKey: keptKey) ?? [])
+        let byHand = Set(defaults.stringArray(forKey: byHandKey) ?? [])
         for path in paths where FileManager.default.fileExists(atPath: path) {
             let url = URL(fileURLWithPath: path)
             guard !items.contains(where: { $0.url == url }), let thumb = makeThumbnail(url) else { continue }

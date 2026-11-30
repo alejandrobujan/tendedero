@@ -71,6 +71,22 @@ enum Layout {
         let step = gaps > 0 ? min(spacing, max(0, width - 200) / gaps) : spacing
         return width / 2 - gaps * step / 2 + CGFloat(index) * step
     }
+
+    /// Halfway between the last pinned item and the next loose one.
+    @MainActor static func knotX(for line: Line, width: CGFloat) -> CGFloat? {
+        guard let last = line.items.lastIndex(where: \.kept) else { return nil }
+        let x = { (i: Int) in
+            Layout.x(index: i, count: line.items.count, width: width,
+                     visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead)
+        }
+        // On a scrolling line the pinned end and its knot stay put.
+        if pinnedEdge(count: line.items.count, width: width,
+                      visible: line.visibleCount, pinned: line.pinnedLead) != nil {
+            return x(last) + spacing / 2
+        }
+        let next = last + 1 < line.items.count ? x(last + 1) : x(last) + spacing
+        return (x(last) + next) / 2
+    }
 }
 
 struct LineView: View {
@@ -87,8 +103,13 @@ struct LineView: View {
             let width = geo.size.width
             ZStack(alignment: .topLeading) {
                 Rope(width: width)
+                    .mask(alignment: .leading) {
+                        Rectangle().frame(width: line.ropeInteractionActive
+                                          ? min(width, max(0, knotX(width: width) ?? 0))
+                                          : width)
+                    }
 
-                if line.items.isEmpty {
+                if line.items.isEmpty && !line.hidesEmptyRope {
                     Hint()
                         .position(x: width / 2, y: Layout.ropeY(x: width / 2, width: width) + 34)
                         .transition(.opacity)
@@ -123,6 +144,7 @@ struct LineView: View {
                         .opacity(min(1, max(0, min(x, width - x) / 90)) * fadeIn
                                  * (bounds.map { cardRight > $0.upperBound } == true ? 0.35 : 1))
                         .animation(.easeOut(duration: 0.2), value: out)
+                        .opacity(line.ropeOverlayIDs?.contains(item.id) == true ? 0 : 1)
                         .allowsHitTesting(!out)
                         .zIndex(index < pinned ? 1 : 0)
                         // Left out of a search, a photo rises out of sight
@@ -139,6 +161,7 @@ struct LineView: View {
             .offset(y: line.revealed ? 0 : -(Layout.panelHeight + 12))
             .animation(line.revealed ? .spring(response: 0.42, dampingFraction: 0.82)
                                      : .easeIn(duration: 0.22), value: line.revealed)
+            .opacity(line.hidesEmptyRope && line.liveCount == 0 ? 0 : 1)
         }
         .onPreferenceChange(HitRectsKey.self) { rects in
             line.hitRects = rects
@@ -167,20 +190,8 @@ struct LineView: View {
         return min(start, width)...width
     }
 
-    /// Halfway between the last pinned photo and the next one, or half a
-    /// step past it when nothing hangs loose. The empty place a pinned photo
-    /// leaves still counts, so the knot stays put until the gaps close.
     private func knotX(width: CGFloat) -> CGFloat? {
-        guard let last = line.items.lastIndex(where: \.kept) else { return nil }
-        let x = { (i: Int) in Layout.x(index: i, count: line.items.count, width: width,
-                                       visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead) }
-        // On a line that scrolls, the pinned photos stay put, and the knot with them.
-        if Layout.pinnedEdge(count: line.items.count, width: width,
-                             visible: line.visibleCount, pinned: line.pinnedLead) != nil {
-            return x(last) + Layout.spacing / 2
-        }
-        let next = last + 1 < line.items.count ? x(last + 1) : x(last) + Layout.spacing
-        return (x(last) + next) / 2
+        Layout.knotX(for: line, width: width)
     }
 }
 

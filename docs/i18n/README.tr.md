@@ -57,6 +57,7 @@ Aldığınız her ekran görüntüsü ve kopyaladığınız her şey, ekranını
 | Klasöre sürükle | Orada saklar. İpten ayrılır. |
 | Çöp Kutusu'na sürükle ya da çarpıya tıkla | Siler. |
 | Shift tuşuyla tıkla | Birkaçını seçer. Menüleri, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> ve sürükleme hepsine birden uygulanır. <kbd>Esc</kbd> ya da normal bir tıklama seçimi temizler. |
+| Düğümden sonraki boş ipi aşağı çekip bırakın | Sabitlenmemiş öğeleri indirir. Kısa bir çekiş işlemi iptal eder. Arama açıkken ip çekilemez. |
 | İşaretçi ipin üzerindeyken <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> | Az önce yaptığınızı geri alır: bırakma, sabitleme ya da Masaüstüne kaydetme, tüm seçim dahil. |
 | İşaretçi bir fotoğrafın üzerindeyken <kbd>Boşluk</kbd> | Hızlıca bak. |
 | İşaretçi bir fotoğrafın üzerindeyken <kbd>⌫</kbd> | Köşedeki düğmesi gibi bırak. |

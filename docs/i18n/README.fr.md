@@ -57,6 +57,7 @@ Posez le pointeur au milieu de la barre des menus et la corde descend. Éloignez
 | Glisser dans un dossier | Elle y reste. Elle quitte la corde. |
 | Glisser dans la corbeille, ou cliquer sur la croix | Laissez-la filer. |
 | Maj-clic | Sélectionne plusieurs éléments. Leur menu, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> et un glissement agissent sur tous. <kbd>Échap</kbd> ou un simple clic annule la sélection. |
+| Tirez vers le bas une partie vide de la corde au-delà du nœud, puis relâchez | Décroche les éléments non épinglés. Un petit geste annule l’action. La corde ne peut pas être tirée tant que la recherche est ouverte. |
 | <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd>, le pointeur sur la corde | Annule ce que vous venez de faire : laisser filer, épingler ou enregistrer sur le bureau, sélection entière comprise. |
 | <kbd>Espace</kbd>, le pointeur sur une photo | Jetez-y un coup d’œil. |
 | <kbd>⌫</kbd>, le pointeur sur une photo | Laissez-la filer, comme son bouton d’angle. |

@@ -57,6 +57,7 @@ Lleva el puntero al centro de la barra de menús y la cuerda baja. Apártalo y d
 | Arrastrar a una carpeta | Se queda ahí y sale de la cuerda. |
 | Arrastrar a la Papelera o hacer clic en la cruz | Te deshaces de ella. |
 | Mayús-clic | Selecciona varias. Su menú, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> y arrastrar actúan sobre todas. <kbd>Esc</kbd> o un clic normal deshacen la selección. |
+| Tira hacia abajo de un tramo vacío de cuerda después del nudo y suéltalo | Descuelga los elementos sueltos. Un tirón corto cancela la acción. No se puede tirar de la cuerda mientras la búsqueda está abierta. |
 | <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> con el puntero en la cuerda | Deshace lo que acabas de hacer: soltar, fijar o guardar en el Escritorio, incluida una selección entera. |
 | <kbd>Espacio</kbd> con el puntero en una foto | Échale un vistazo. |
 | <kbd>⌫</kbd> con el puntero en una foto | Suéltala, como su botón de la esquina. |

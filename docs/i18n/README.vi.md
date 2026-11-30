@@ -57,6 +57,7 @@ Mỗi ảnh chụp màn hình bạn tạo ra, và mọi thứ bạn sao chép, �
 | Kéo vào một thư mục | Lưu tại đó. Mục đó rời khỏi dây. |
 | Kéo vào Thùng rác, hoặc nhấp dấu chéo | Bỏ đi. |
 | Shift + nhấp chuột | Chọn nhiều mục. Menu của chúng, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> và thao tác kéo áp dụng cho tất cả. <kbd>Esc</kbd> hoặc một cú nhấp thường sẽ bỏ chọn. |
+| Kéo một đoạn dây trống sau nút thắt xuống rồi thả | Gỡ các mục chưa ghim. Kéo nhẹ rồi thả sẽ hủy thao tác. Không thể kéo dây khi ô tìm kiếm đang mở. |
 | <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> khi đặt con trỏ trên dây | Hoàn tác thao tác vừa làm: bỏ đi, ghim hoặc lưu vào Màn hình nền, kể cả một vùng chọn. |
 | <kbd>Space</kbd> khi đặt con trỏ trên ảnh | Xem nhanh. |
 | <kbd>⌫</kbd> khi đặt con trỏ trên ảnh | Bỏ đi, tương tự nút ở góc ảnh. |

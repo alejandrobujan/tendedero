@@ -57,6 +57,7 @@ Göstəricini menyu panelinin ortasında saxlayın, ip aşağı enir. Uzaqlaşd�
 | Qovluğa sürükləmək | Orada saxlanır və ipdən çıxır. |
 | Zibil qutusuna sürükləmək və ya çarpaza klik | Ondan qurtulursunuz. |
 | Shift ilə klik | Bir neçəsini seçir. Onların menyusu, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> və sürükləmə hamısına birdən təsir edir. <kbd>Esc</kbd> və ya adi klik seçimi təmizləyir. |
+| Düyündən sonrakı boş ipi aşağı çəkin və buraxın | Bərkidilməmiş əşyaları endirin. Qısa dartma əməliyyatı ləğv edir. Axtarış açıq olanda ip dartılmır. |
 | Göstərici ipin üzərindəykən <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> | İndicə etdiyinizi geri qaytarır: buraxmaq, bərkitmək və ya İş masasında saxlamaq, bütöv seçim də daxil olmaqla. |
 | Göstərici şəklin üstündəykən <kbd>Boşluq</kbd> | Tez baxın. |
 | Göstərici şəklin üstündəykən <kbd>⌫</kbd> | Küncdəki düyməsi kimi buraxın. |

@@ -57,6 +57,7 @@ Porta il puntatore al centro della barra dei menu e il filo scende. Allontanalo 
 | Trascinare in una cartella | Resta lì e lascia il filo. |
 | Trascinare nel Cestino o fare clic sulla crocetta | Te ne liberi. |
 | Clic con Maiusc | Ne seleziona più d’una. Il loro menu, <kbd>⌘</kbd>&thinsp;<kbd>C</kbd>, <kbd>⌫</kbd> e un trascinamento agiscono su tutte. <kbd>Esc</kbd> o un semplice clic annulla la selezione. |
+| Tira verso il basso un tratto libero del filo oltre il nodo, poi rilascialo | Toglie gli elementi liberi. Un tiro breve annulla l’azione. Con la ricerca aperta non si può tirare il filo. |
 | <kbd>⌘</kbd>&thinsp;<kbd>Z</kbd> con il puntatore sul filo | Annulla quello che hai appena fatto: togliere, fissare o salvare sulla Scrivania, anche un’intera selezione. |
 | <kbd>Spazio</kbd> con il puntatore su una foto | Dalle un’occhiata. |
 | <kbd>⌫</kbd> con il puntatore su una foto | Toglila, come con il pulsante nell’angolo. |

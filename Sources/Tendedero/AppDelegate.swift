@@ -9,6 +9,9 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let line = Line()
     private var panel: LinePanel!
+    private var ropePull: RopePull!
+    private var pendingCaptures: [(url: URL, screenshot: Bool)] = []
+    private var showingRopeCursor = false
     private var statusItem: NSStatusItem!
     private var watcher: ScreenshotWatcher!
     /// In inbox mode, a second watcher on the Desktop. If a macOS version
@@ -71,11 +74,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let host = NSHostingView(rootView: LineView(line: line))
+        let host = RopeHostingView(rootView: LineView(line: line))
         host.sizingOptions = []
         panel = LinePanel(content: host)
         panel.placeOnScreen()
         updateCapacity()
+        ropePull = RopePull(line: line, panel: panel)
+        panel.ropePull = ropePull
+        host.ropePull = ropePull
+        ropePull.isSearchOpen = { [weak self] in self?.searchBar?.isShown == true }
+        ropePull.onFinish = { [weak self] cleared in
+            guard let self else { return }
+            if cleared && self.line.liveCount == 0 {
+                self.keepOpen = false
+                self.itemsChanged()
+            } else {
+                self.peekUntil = Date().addingTimeInterval(1)
+            }
+            let captures = self.pendingCaptures
+            self.pendingCaptures.removeAll()
+            for capture in captures { self.hangCapture(capture.url, screenshot: capture.screenshot) }
+        }
 
         if Inbox.isEnabled { Inbox.apply() }
         restoreSettingsOnTermination()
@@ -128,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 MainActor.assumeIsolated {
                     // Opened on purpose counts for the Space it was opened on.
                     if name == NSWorkspace.activeSpaceDidChangeNotification { self?.openedOnPurpose = false }
+                    self?.ropePull.interrupt()
                     self?.refresh()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                         self?.refresh()
@@ -141,6 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.ropePull.interrupt()
                 self?.panel.placeOnScreen()
                 self?.updateCapacity()
             }
@@ -174,6 +195,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        ropePull?.onFinish = nil
+        ropePull?.interrupt()
+        panel?.resetRopeCursor()
         if Inbox.isEnabled { Inbox.restore() }
         Share.shared.clearAll()
     }
@@ -378,9 +402,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func itemsChanged() {
         updateStatusIcon()
         Held.forget(except: Set(line.items.filter { !$0.falling && $0.held }.map(\.id)))
-        guard line.liveCount == 0, !keepOpen, undoAnchor == nil else { return }
+        if line.liveCount > 0 { line.hidesEmptyRope = false }
+        guard line.liveCount == 0, !keepOpen, undoAnchor == nil, !line.ropeInteractionActive else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
-            guard let self, self.line.liveCount == 0, !self.keepOpen, self.undoAnchor == nil else { return }
+            guard let self, self.line.liveCount == 0, !self.keepOpen, self.undoAnchor == nil,
+                  !self.line.ropeInteractionActive else { return }
             self.wanted = false
             self.refresh()
         }
@@ -409,6 +435,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // the line over to the screen it was first taken on.
         guard !line.items.contains(where: { $0.url.standardizedFileURL == url.standardizedFileURL && !$0.falling })
         else { return }
+        if ropePull.isActive {
+            if let i = pendingCaptures.firstIndex(where: { $0.url.standardizedFileURL == url.standardizedFileURL }) {
+                if screenshot { pendingCaptures[i].screenshot = true }
+            } else {
+                pendingCaptures.append((url, screenshot))
+            }
+            return
+        }
         let from = captureRect(of: url)
         let screen = from.flatMap { from in
             NSScreen.screens.first { NSMouseInRect(CGPoint(x: from.midX, y: from.midY), $0.frame, false) }
@@ -522,6 +556,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// same here: a fresh window with the same contents, in the same place.
     private func keepOnActiveSpace() {
         guard isPresent, isRevealed, panel.isVisible, !panel.isOnActiveSpace else { return }
+        ropePull.interrupt()
+        guard isPresent, isRevealed, panel.isVisible, !panel.isOnActiveSpace else { return }
         log.notice("The line was not on the active Space; making its window again")
         let old = panel!
         let content = old.contentView
@@ -533,6 +569,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fresh.ignoresMouseEvents = old.ignoresMouseEvents
         fresh.alphaValue = old.alphaValue
         panel = fresh
+        fresh.ropePull = ropePull
+        ropePull.attach(to: fresh)
+        showingRopeCursor = false
         fresh.orderFrontRegardless()
     }
 
@@ -545,11 +584,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func setRevealed(_ on: Bool) {
+        if !on, ropePull?.isActive == true { ropePull.interrupt() }
         guard on != isRevealed else { return }
         isRevealed = on
         line.revealed = on
         // It always comes down showing the newest.
-        if on { line.scroll = 0 }
+        if on {
+            line.scroll = 0
+            line.hidesEmptyRope = false
+        }
         // Tucked away, the line leaves no window behind: an invisible strip
         // over the top of the screen would still sit above other apps for
         // anything that checks what is on top, like screen automation.
@@ -592,6 +635,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Brings the line down and opens the search field under it.
     private func startSearch() {
+        ropePull.interrupt()
         if !isRevealed { toggle() }
         keepOpen = true
         pinned = true
@@ -748,14 +792,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let atUndoAnchor = isAtUndoAnchor(mouse)
         if inside && pinned && !searching { pinned = false }
         holdPutBackKey((inside || atUndoAnchor) && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
-        holdPhotoKeys(over: inside && !searching ? photo(under: mouse) : nil)
-        holdSelectionKeys(inside && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
+        holdPhotoKeys(over: inside && !searching && !ropePull.isActive ? photo(under: mouse) : nil)
+        holdSelectionKeys(inside && !searching && !ropePull.isActive && !GrabView.isShowingMenu && !Share.shared.isOpen)
         // Gaps left by discarded photos close once the pointer moves away.
-        if !inside { line.closeGaps() }
+        if !inside && !ropePull.isActive { line.closeGaps() }
 
         // A search keeps the line down until Escape or a click elsewhere.
         let busy = pinned || searching || atUndoAnchor || GrabView.isDragging || GrabView.isShowingMenu || Share.shared.isOpen
-            || line.pressedID != nil || now < peekUntil
+            || line.pressedID != nil || now < peekUntil || ropePull.isActive
         if inside || busy {
             awaySince = nil
         } else {
@@ -772,7 +816,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// dragging, in a card's menu, or while one of our windows is in front,
     /// like Quick Look.
     private func updateZoom(_ mouse: NSPoint) {
-        guard Zoom.isEnabled, !GrabView.isDragging, !GrabView.isShowingMenu, NSApp.keyWindow == nil,
+        guard Zoom.isEnabled, !ropePull.isActive, !GrabView.isDragging, !GrabView.isShowingMenu, NSApp.keyWindow == nil,
               let screen = panel.screen else {
             zoom.hide()
             return
@@ -793,6 +837,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// whatever is underneath.
     private func updateMousePassThrough(_ mouse: NSPoint) {
         guard !GrabView.isDragging else { return }
+        if ropePull.isActive {
+            panel.ignoresMouseEvents = !ropePull.isDragging
+            panel.updateRopeCursor(at: mouse)
+            return
+        }
         let local = panel.convertPoint(fromScreen: mouse)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
         var overPhoto = line.hitRects.values.contains { $0.insetBy(dx: -4, dy: -4).contains(flipped) }
@@ -802,9 +851,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let band = line.hitRects.values.reduce(CGRect.null) { $0.union($1) }
             overPhoto = !band.isNull && flipped.y >= band.minY - 4 && flipped.y <= band.maxY + 4
         }
-        if panel.ignoresMouseEvents == overPhoto {
-            panel.ignoresMouseEvents = !overPhoto
+        let overRope = ropePull.canGrab(at: mouse)
+        if overRope != showingRopeCursor, let content = panel.contentView {
+            panel.invalidateCursorRects(for: content)
         }
+        showingRopeCursor = overRope
+        let accepts = overPhoto || overRope
+        if panel.ignoresMouseEvents == accepts {
+            panel.ignoresMouseEvents = !accepts
+        }
+        // Establish ownership of mouse events before asking AppKit to show
+        // this background panel's cursor.
+        panel.updateRopeCursor(at: mouse)
     }
 
     // MARK: Holding
@@ -979,6 +1037,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// From the menu the line is usually up, so it comes down for a moment
     /// to show the photos going back.
     private func putBack() {
+        ropePull.interrupt()
         if !isRevealed {
             panel.placeOnScreen()
             updateCapacity()
