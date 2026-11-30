@@ -26,6 +26,17 @@ struct RopeGeometryTests {
         #expect(rope.pull == 0)
     }
 
+    @Test func pinnedEndDoesNotMoveWithTheLooseRope() {
+        var rope = RopeMotion(width: 1440, grabX: 800, leftAnchorX: 460)
+        let knot = rope.point(at: rope.leftAnchor)
+        let pinned = rope.point(at: 0.2)
+        rope.drag(by: CGSize(width: 50, height: 150))
+        #expect(rope.point(at: 0.2) == pinned)
+        #expect(rope.point(at: rope.leftAnchor) == knot)
+        #expect(rope.brokenPoint(at: rope.leftAnchor, left: true, time: 0.5) == knot)
+        #expect(rope.point(at: rope.grab).y > 100)
+    }
+
     @Test func breakStartsAtTheGrabbedPositionAndOpensToBothSides() {
         var rope = RopeMotion(width: 1920, grabX: 530)
         rope.drag(by: CGSize(width: 45, height: 145))
@@ -97,11 +108,13 @@ struct BatchClearTests {
         let (dir, defaults, suite) = try fixture()
         defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
         let badURL = try image(dir, "failure"), goodURL = try image(dir, "success")
+        let trashedURL = dir.appendingPathComponent("trash.bin")
         var attempts: [URL] = []
         let line = Line(defaults: defaults, inboxFolder: dir) { url in
             attempts.append(url)
             if url == badURL { throw CocoaError(.fileWriteNoPermission) }
-            try FileManager.default.removeItem(at: url)
+            try FileManager.default.moveItem(at: url, to: trashedURL)
+            return trashedURL
         }
         let bad = try #require(line.hang(badURL, quietly: true))
         let good = try #require(line.hang(goodURL, quietly: true))
@@ -110,13 +123,20 @@ struct BatchClearTests {
         #expect(defaults.stringArray(forKey: "pegged") == [badURL.path])
         #expect(attempts.count == 2)
         #expect(FileManager.default.fileExists(atPath: badURL.path))
+        #expect(!FileManager.default.fileExists(atPath: goodURL.path))
+        line.putBack()
+        #expect(FileManager.default.fileExists(atPath: goodURL.path))
+        #expect(line.liveCount == 2)
     }
 
     @Test func includesOffscreenItemsAndDoesNotRepeatSuccessfulDeletes() throws {
         let (dir, defaults, suite) = try fixture()
         defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
         var calls = 0
-        let line = Line(defaults: defaults, inboxFolder: dir) { _ in calls += 1 }
+        let line = Line(defaults: defaults, inboxFolder: dir) { _ in
+            calls += 1
+            return nil
+        }
         line.maxItems = 100
         line.visibleCount = 3
         for i in 0..<12 { line.hang(try image(dir, "\(i)"), quietly: true) }
@@ -125,6 +145,33 @@ struct BatchClearTests {
         #expect(line.liveCount == 0)
         #expect(line.discardForRope(ids).isEmpty)
         #expect(calls == 12)
+    }
+
+    @Test func oneUndoRestoresLooseItemsAndLeavesPinnedHeldAndNewItemsAlone() throws {
+        let (dir, defaults, suite) = try fixture()
+        defer { defaults.removePersistentDomain(forName: suite); try? FileManager.default.removeItem(at: dir) }
+        let line = Line(defaults: defaults, inboxFolder: dir.appendingPathComponent("inbox"))
+        let pinned = try #require(line.hang(try image(dir, "pinned"), quietly: true))
+        let held = try #require(line.hang(try image(dir, "held"), quietly: true))
+        let looseURLs = try [image(dir, "first"), image(dir, "second")]
+        let loose = try looseURLs.map { url in try #require(line.hang(url, quietly: true)) }
+        line.pin(pinned)
+        line.setHeld(held, true)
+        let snapshot = Set(line.items.map(\.id))
+        let arrival = try #require(line.hang(try image(dir, "arrival"), quietly: true))
+
+        line.query = "invoice"
+        #expect(line.discardForRope(snapshot).isEmpty)
+        #expect(line.liveCount == 5)
+        line.query = ""
+        #expect(line.discardForRope(snapshot) == Set(loose))
+        #expect(Set(line.items.filter { !$0.falling }.map(\.id)) == [pinned, held, arrival])
+        line.closeGaps()
+        line.putBack()
+        #expect(line.liveCount == 5)
+        #expect(line.items.filter { !$0.falling && looseURLs.contains($0.url) }.map(\.url) == looseURLs)
+        #expect(line.items.first(where: { $0.id == pinned })?.kept == true)
+        #expect(line.items.first(where: { $0.id == held })?.held == true)
     }
 
     @Test func nativePanelRoutesDragReleaseAndEscape() throws {
@@ -150,6 +197,15 @@ struct BatchClearTests {
                 clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1))
             panel.sendEvent(event)
         }
+
+        line.query = "invoice"
+        #expect(!pull.canGrab(at: start))
+        try mouse(.leftMouseDown)
+        #expect(!pull.isActive)
+        line.query = ""
+        pull.isSearchOpen = { true }
+        #expect(!pull.canGrab(at: start))
+        pull.isSearchOpen = { false }
 
         try mouse(.leftMouseDown)
         #expect(pull.isDragging && line.ropeInteractionActive)
@@ -188,6 +244,10 @@ struct BatchClearTests {
             drawing.time = time
             drawing.cacheDisplay(in: drawing.bounds, to: bitmap)
         }
+        pull.interrupt()
+        #expect(line.hidesEmptyRope)
+        line.putBack()
+        #expect(line.liveCount == 1)
     }
 
     @Test func ropeHoverRoutesToNativeViewWithoutTakingKeyFocus() throws {

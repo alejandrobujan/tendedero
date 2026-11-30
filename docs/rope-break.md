@@ -1,10 +1,12 @@
 # Pulling the rope to take everything down
 
-Hover an empty section of rope to show an open hand, then drag down. The rope stretches and frays near the pointer. Releasing beyond the threshold breaks it at the grab point; photos slide toward the two broken ends and fall offscreen in sequence. Releasing early, pulling back below the threshold, or pressing Escape cancels. No new button or on-screen text is added.
+Hover an empty section of rope past the knot to show an open hand, then drag down. The rope stretches and frays near the pointer. Releasing beyond the threshold breaks it at the grab point. Loose items slide toward the two broken ends and fall offscreen in sequence. Releasing early, pulling back below the threshold, or pressing Escape cancels.
+
+The gesture follows the menu's Take everything down rules. Pinned items and items held in front of you stay. Put back or ⌘Z restores the whole batch. The gesture is unavailable while the search field is open, so a filtered line cannot take down items that are hidden.
 
 ## Implementation
 
-- `RopePull` snapshots the current item IDs on mouse-down. `Line.discardForRope` applies the existing inbox-to-Trash / external-file-detach policy to that snapshot, including offscreen items. Failed deletions remain live and persisted. New captures wait until the gesture finishes.
+- `RopePull` snapshots loose item IDs on mouse-down. The menu and gesture share the same eligibility rule, and `Line.discardForRope` uses the normal batch discard and undo. It includes offscreen items. Failed deletions remain live and persisted. New captures wait until the gesture finishes.
 - `RopeMotion` computes the stretch, fraying, broken ends, slides and falls. Resistance limits the effective pull to 152 points; 92 effective points arms the gesture (about 104 points of pointer travel). Only release can commit a clear.
 - `RopeHostingView` and `LinePanel` route rope events while retaining photo interactions and scrolling. The hit band extends nine points above and below the rope and excludes photo hit regions. Hover does not make the panel key. During a drag, the nonactivating panel becomes key to receive Escape.
 - A transparent, click-through panel covers the display during the gesture so falling cards are not clipped to the original strip. A common-mode timer advances the release animation. Rope ends fade over 180 ms, starting 120 ms after the last card leaves them. Reduce Motion skips the release animation. Display/Space changes and hiding cancel an uncommitted drag.
@@ -17,7 +19,7 @@ Calling `NSCursor.set()` while this accessory app is inactive can update `NSCurs
 
 ## Validation
 
-`swift test` covers anchored endpoints, pullback cancellation, continuity into a fall, snapshot deletion, offscreen items, persistence, trash failures, native drag/release/Escape routing, hover focus, and cursor access cleanup/fallback. Tests use temporary images and isolated history preferences.
+`swift test` covers anchored endpoints, pullback cancellation, continuity into a fall, snapshot deletion, offscreen items, persistence, trash failures, native drag/release/Escape routing, search gating, grouped undo, hover focus, and cursor access cleanup/fallback. Tests use temporary images and isolated history preferences.
 
 An optional system-cursor test places the real rope view under the stationary pointer and captures small screen regions with the cursor included. Run it separately, away from screen edges, on a Mac with screen-capture access for the test host:
 

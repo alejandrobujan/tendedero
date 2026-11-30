@@ -6,12 +6,14 @@ struct RopeMotion {
     static let threshold: CGFloat = 92
     let width: CGFloat
     let grab: CGFloat
+    let leftAnchor: CGFloat
     var pull: CGFloat = 0
     var shift: CGFloat = 0
 
-    init(width: CGFloat, grabX: CGFloat) {
+    init(width: CGFloat, grabX: CGFloat, leftAnchorX: CGFloat = 0) {
         self.width = max(1, width)
         grab = min(0.999, max(0.001, grabX / max(1, width)))
+        leftAnchor = min(grab - 0.001, max(0, leftAnchorX / max(1, width)))
     }
 
     var isArmed: Bool { pull >= Self.threshold }
@@ -29,19 +31,24 @@ struct RopeMotion {
 
     func point(at u: CGFloat, amount: CGFloat = 1) -> CGPoint {
         let f = min(1, max(0, u))
-        let influence = f <= grab ? pow(f / grab, 1.13) : pow((1 - f) / (1 - grab), 1.13)
+        let influence = pow(proximityToGrip(f, left: f <= grab), 1.13)
         return CGPoint(x: f * width + shift * influence * amount,
                        y: 10 + 4 * min(30, width * 0.018) * f * (1 - f) + pull * influence * amount)
     }
 
     func brokenPoint(at u: CGFloat, left: Bool, time: Double) -> CGPoint {
-        let v = left ? u / grab : (1 - u) / (1 - grab)
+        let v = proximityToGrip(u, left: left)
         let original = point(at: u)
         let recoil = 20 * (1 - exp(-time * 12))
         let settle = 40 * (1 - exp(-time * 3.5))
         let flutter = 3.5 * sin(time * 20 - v * 4) * exp(-time * 4) * sin(v * .pi) * (1 - exp(-time * 12))
         return CGPoint(x: original.x + (left ? -1 : 1) * recoil * v * v,
                        y: original.y + settle * v * v + flutter)
+    }
+
+    private func proximityToGrip(_ u: CGFloat, left: Bool) -> CGFloat {
+        let fraction = left ? (u - leftAnchor) / (grab - leftAnchor) : (1 - u) / (1 - grab)
+        return min(1, max(0, fraction))
     }
 
     struct Slide {

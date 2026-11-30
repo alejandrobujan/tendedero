@@ -11,6 +11,7 @@ final class RopePull {
     var isActive: Bool { phase != .idle }
     var isDragging: Bool { phase == .dragging }
     var onFinish: ((Bool) -> Void)?
+    var isSearchOpen: () -> Bool = { false }
 
     private let line: Line
     private weak var panel: LinePanel?
@@ -27,13 +28,19 @@ final class RopePull {
         self.panel = panel
     }
 
+    func attach(to panel: LinePanel) {
+        self.panel = panel
+    }
+
     func canGrab(at screenPoint: CGPoint) -> Bool {
-        guard !isActive, line.revealed, line.liveCount > 0,
+        guard !isActive, line.revealed, !line.isSearching, !isSearchOpen(),
               line.draggingID == nil, line.pressedID == nil,
               !line.items.contains(where: { $0.flying || $0.falling }),
+              !line.takeDownItems.isEmpty,
               let panel else { return false }
         let p = CGPoint(x: screenPoint.x - panel.frame.minX, y: panel.frame.maxY - screenPoint.y)
-        guard p.x >= 12, p.x <= panel.frame.width - 12,
+        let knot = Layout.knotX(for: line, width: panel.frame.width) ?? 0
+        guard p.x >= max(0, knot) + 12, p.x <= panel.frame.width - 12,
               !line.hitRects.values.contains(where: { $0.insetBy(dx: -4, dy: -4).contains(p) }) else { return false }
         return abs(p.y - Layout.ropeY(x: p.x, width: panel.frame.width)) <= 9
     }
@@ -42,19 +49,21 @@ final class RopePull {
     func begin(at screenPoint: CGPoint) -> Bool {
         guard canGrab(at: screenPoint), let panel, let screen = panel.screen else { return false }
         origin = screenPoint
-        selected = Set(line.items.filter { !$0.falling }.map(\.id))
+        selected = Set(line.takeDownItems.map(\.id))
         committed = false
         let view = RopeDrawing(frame: NSRect(origin: .zero, size: screen.frame.size))
-        view.motion = RopeMotion(width: panel.frame.width, grabX: screenPoint.x - panel.frame.minX)
+        let width = panel.frame.width
+        let knot = Layout.knotX(for: line, width: width) ?? 0
+        view.motion = RopeMotion(width: width, grabX: screenPoint.x - panel.frame.minX, leftAnchorX: knot)
         view.topInset = screen.frame.maxY - panel.frame.maxY
         view.leftInset = panel.frame.minX - screen.frame.minX
         view.cards = line.items.enumerated().compactMap { index, item in
-            let x = Layout.x(index: index, count: line.items.count, width: panel.frame.width,
-                             visible: line.visibleCount, scroll: line.scroll)
+            guard selected.contains(item.id) else { return nil }
+            let x = Layout.x(index: index, count: line.items.count, width: width,
+                             visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead)
             // Off-screen entries are cleared too, but need no animation layers.
-            guard x > 0, x < panel.frame.width else { return nil }
-            return RopeDrawing.Card(item: item, u: x / panel.frame.width,
-                                    opacity: min(1, min(x, panel.frame.width - x) / 90))
+            guard x > max(0, knot), x < width else { return nil }
+            return RopeDrawing.Card(item: item, u: x / width, opacity: min(1, min(x, width - x) / 90))
         }
         let window = NSPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
@@ -68,7 +77,7 @@ final class RopePull {
         drawing = view
         overlay = window
         phase = .dragging
-        line.ropeInteractionActive = true
+        line.ropeOverlayIDs = selected
         window.orderFrontRegardless()
         panel.ignoresMouseEvents = false
         panel.makeKey()
@@ -86,10 +95,11 @@ final class RopePull {
 
     func release(cancelled: Bool = false) {
         guard isDragging, let drawing else { return }
-        if drawing.motion.isArmed && !cancelled {
+        if drawing.motion.isArmed && !cancelled && !isSearchOpen() {
             let removed = line.discardForRope(selected)
             if !removed.isEmpty {
                 committed = true
+                line.ropeOverlayIDs = removed
                 drawing.cards.removeAll { !removed.contains($0.item.id) }
                 drawing.prepareSlides()
                 phase = .breaking
@@ -142,18 +152,10 @@ final class RopePull {
         phase = .idle
         panel?.resignKey()
         panel?.resetRopeCursor()
-        if committed && line.liveCount == 0 {
-            // Do not flash a fresh, unbroken rope between the overlay fading
-            // and AppDelegate hiding the empty line.
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) {
-                line.revealed = false
-                line.ropeInteractionActive = false
-            }
-        } else {
-            line.ropeInteractionActive = false
-        }
+        // Keep the empty line invisible while the normal undo shortcut is
+        // still available at the point where the drag ended.
+        if committed && line.liveCount == 0 { line.hidesEmptyRope = true }
+        line.ropeOverlayIDs = nil
         onFinish?(committed)
     }
 }
@@ -197,10 +199,12 @@ final class RopeDrawing: NSView {
         let fade = breaking ? min(1, max(0, 1 - (time - ropeFadeStart) / 0.18)) : 1
         let amount = phase == .returning ? RopeMotion.spring(time) : 1
         if breaking {
-            rope(from: 0, to: max(0, motion.grab - 0.002), alpha: fade) { motion.brokenPoint(at: $0, left: true, time: time) }
+            rope(from: motion.leftAnchor, to: max(motion.leftAnchor, motion.grab - 0.002), alpha: fade) {
+                motion.brokenPoint(at: $0, left: true, time: time)
+            }
             rope(from: min(1, motion.grab + 0.002), to: 1, alpha: fade) { motion.brokenPoint(at: $0, left: false, time: time) }
         } else {
-            rope(from: 0, to: 1, alpha: 1) { motion.point(at: $0, amount: amount) }
+            rope(from: motion.leftAnchor, to: 1, alpha: 1) { motion.point(at: $0, amount: amount) }
         }
         if phase == .dragging && motion.fray > 0 { drawFray() }
         for card in cards {
