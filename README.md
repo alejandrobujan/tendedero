@@ -47,9 +47,9 @@ Rest the pointer in the middle of the menu bar and it glides down. Move away and
 
 | | |
 |:--|:--|
-| Click | Copy it. A note copies its text, styled as it was. |
+| Click | Click the paper annotation to copy its text, or click the original card to copy its contents. A note copies its text, styled as it was. |
 | Press and hold | Open it in Markup. A note opens to edit. |
-| Double click | Open it in Preview. A link opens in your browser. |
+| Double click | An annotated item opens in Quick Look with its annotation and original content. Other items open in Preview, and links open in your browser. |
 | Force click | Take a quick look. |
 | Drag into an app | Send a copy. It stays on the line. |
 | Drag into a folder | Keep it there. It leaves the line. |
@@ -60,6 +60,7 @@ Rest the pointer in the middle of the menu bar and it glides down. Move away and
 | <kbd>⌫</kbd> with the pointer on a photo | Let it go, as its corner button does. |
 | Right click, then Share | Send it with AirDrop, Messages, Mail and more. It stays on the line. |
 | Right click, then Pin | Keep it: it hangs left of the knot on a space grey clip, and no new screenshot pushes it off. |
+| Tap and release <kbd>⌘</kbd> on its own with the pointer over an annotated item | Switch between the original preview and the paper annotation. |
 | Right click, then Hold | Take it off the line and keep it in front of you while you work. A held note is text you can select. |
 | In Finder, right click an image or a text file, then Hang on Tendedero | Hang it on the line, pinned. |
 | Rest the pointer on a photo, with Zoom on hover on | See it larger in the middle of the screen. |
@@ -67,6 +68,11 @@ Rest the pointer in the middle of the menu bar and it glides down. Move away and
 | Click anything in the menu bar | Put it away. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Show or hide the line. Change it under Shortcut in the menu bar. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Search the line. Change it under Shortcut in the menu bar. |
+
+Choose **Add Annotation…** from an item’s right-click menu. The white
+paper faces out and its text is searchable. Click the paper to copy its text,
+or click the exposed original card to copy its contents. Double-click an
+annotated card or press Space over it to see the annotation and original in Quick Look.
 
 <br>
 

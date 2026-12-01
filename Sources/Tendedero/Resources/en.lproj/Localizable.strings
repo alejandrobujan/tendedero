@@ -83,6 +83,12 @@
 /* Pinning and holding photos */
 "Pin" = "Pin";
 "Unpin" = "Unpin";
+"Add Annotation…" = "Add Annotation…";
+"Edit Annotation…" = "Edit Annotation…";
+"Remove Annotation" = "Remove Annotation";
+"Annotation" = "Annotation";
+"Save" = "Save";
+"Cancel" = "Cancel";
 "Hold" = "Hold";
 "Hang back" = "Hang back";
 "Hang everything back" = "Hang everything back";

@@ -49,9 +49,9 @@ Porta il puntatore al centro della barra dei menu e il filo scende. Allontanalo 
 
 | | |
 |:--|:--|
-| Clic | Copia la foto. Una nota copia il suo testo, con la sua formattazione. |
+| Clic | Fai clic sull’etichetta di carta per copiare l’annotazione, oppure sulla scheda originale per copiarne il contenuto. Una nota copia il suo testo, con la sua formattazione. |
 | Tenere premuto | La apre per annotarla. Una nota si apre per modificarla. |
-| Doppio clic | La apre in Anteprima. Un link si apre nel browser. |
+| Doppio clic | Un elemento con un’annotazione si apre in Visualizzazione rapida con l’annotazione e il contenuto originale. Gli altri si aprono in Anteprima e i link nel browser. |
 | Clic con pressione | Le dà un’occhiata con Visualizzazione rapida. |
 | Trascinare in un’app | Invia una copia, e lo screenshot resta sul filo. |
 | Trascinare in una cartella | Resta lì e lascia il filo. |
@@ -62,6 +62,7 @@ Porta il puntatore al centro della barra dei menu e il filo scende. Allontanalo 
 | <kbd>⌫</kbd> con il puntatore su una foto | Toglila, come con il pulsante nell’angolo. |
 | Clic destro, poi Condividi | Inviala con AirDrop, Messaggi, Mail e altro, e lo screenshot resta sul filo. |
 | Clic destro, poi Fissa | Tienila: resta appesa a sinistra del nodo con una molletta grigio siderale, e nessun nuovo screenshot la spinge via. |
+| Premi e rilascia solo <kbd>⌘</kbd> con il puntatore su un elemento con un’annotazione | Passa dall’anteprima originale all’etichetta di carta con l’annotazione e viceversa. |
 | Clic destro, poi Tieni in mano | Toglila dal filo e tienila davanti a te mentre lavori. Una nota tenuta in mano è testo che puoi selezionare. |
 | Nel Finder, clic destro su un’immagine o un file di testo, poi Appendi in Tendedero | Appendilo al filo, fissato. |
 | Fermare il puntatore su una foto, con Ingrandisci al passaggio attivo | La vedi più grande al centro dello schermo. |

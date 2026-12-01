@@ -49,9 +49,9 @@ Lleva el puntero al centro de la barra de menús y la cuerda baja. Apártalo y d
 
 | | |
 |:--|:--|
-| Clic | La copia. Una nota copia su texto, con el formato que tenía. |
+| Clic | Haz clic en la etiqueta de papel para copiar la anotación o en la tarjeta original para copiar su contenido. Una nota copia su texto, con el formato que tenía. |
 | Mantener pulsado | La abre en Marcación. Una nota se abre para editarla. |
-| Doble clic | La abre en Vista Previa. Un enlace se abre en el navegador. |
+| Doble clic | Un elemento con una anotación se abre en Vista Rápida con la anotación y su contenido original. Los demás se abren en Vista Previa y los enlaces en el navegador. |
 | Clic fuerte | Le echa un vistazo con Vista Rápida. |
 | Arrastrar a una app | Envía una copia, y la captura sigue colgada. |
 | Arrastrar a una carpeta | Se queda ahí y sale de la cuerda. |
@@ -62,6 +62,7 @@ Lleva el puntero al centro de la barra de menús y la cuerda baja. Apártalo y d
 | <kbd>⌫</kbd> con el puntero en una foto | Suéltala, como su botón de la esquina. |
 | Clic derecho y Compartir | Envíala por AirDrop, Mensajes, Mail y más, y la captura sigue colgada. |
 | Clic derecho y Fijar | Guárdala: cuelga a la izquierda del nudo con una pinza gris espacial y ninguna captura nueva la empuja. |
+| Pulsa y suelta solo <kbd>⌘</kbd> con el puntero sobre un elemento con una anotación | Alterna entre la vista previa original y la etiqueta de papel con la anotación. |
 | Clic derecho y Sostener | Quítala de la cuerda y tenla delante mientras trabajas. Una nota sostenida es texto que puedes seleccionar. |
 | En el Finder, clic derecho en una imagen o un archivo de texto y Colgar en Tendedero | Cuélgalo en la cuerda, fijado. |
 | Dejar el puntero en una foto, con Ampliar al pasar el puntero activado | Mírala más grande en el centro de la pantalla. |

@@ -81,6 +81,12 @@
 /* Pinning and holding photos */
 "Pin" = "Καρφίτσωμα";
 "Unpin" = "Ξεκαρφίτσωμα";
+"Add Annotation…" = "Προσθήκη επισημείωσης…";
+"Edit Annotation…" = "Επεξεργασία επισημείωσης…";
+"Remove Annotation" = "Αφαίρεση επισημείωσης";
+"Annotation" = "Επισημείωση";
+"Save" = "Αποθήκευση";
+"Cancel" = "Ακύρωση";
 "Hold" = "Διατήρηση στο προσκήνιο";
 "Hang back" = "Κρέμασμα ξανά";
 "Hang everything back" = "Κρέμασμα όλων ξανά";

@@ -81,6 +81,12 @@
 /* Pinning and holding photos */
 "Pin" = "固定";
 "Unpin" = "取消固定";
+"Add Annotation…" = "加入注释…";
+"Edit Annotation…" = "编辑注释…";
+"Remove Annotation" = "移除注释";
+"Annotation" = "注释";
+"Save" = "存储";
+"Cancel" = "取消";
 "Hold" = "拿在手上";
 "Hang back" = "放回绳上";
 "Hang everything back" = "全部放回绳上";

@@ -83,6 +83,12 @@
 /* Pinning and holding photos */
 "Pin" = "पिन करें";
 "Unpin" = "पिन हटाएँ";
+"Add Annotation…" = "टिप्पणी जोड़ें…";
+"Edit Annotation…" = "टिप्पणी में बदलाव करें…";
+"Remove Annotation" = "टिप्पणी हटाएँ";
+"Annotation" = "टिप्पणी";
+"Save" = "सेव करें";
+"Cancel" = "रद्द करें";
 "Hold" = "हाथ में लें";
 "Hang back" = "रस्सी पर लौटाएँ";
 "Hang everything back" = "सब रस्सी पर लौटाएँ";

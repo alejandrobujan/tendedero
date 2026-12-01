@@ -49,9 +49,9 @@ Posez le pointeur au milieu de la barre des menus et la corde descend. Éloignez
 
 | | |
 |:--|:--|
-| Clic | Copie l’élément. Une note copie son texte, avec sa mise en forme. |
+| Clic | Cliquez sur l’étiquette en papier pour copier l’annotation ou sur la carte d’origine pour copier son contenu. Une note copie son texte, avec sa mise en forme. |
 | Clic maintenu | L’ouvre dans Annotation. Une note s’ouvre pour être modifiée. |
-| Double-clic | L’ouvre dans Aperçu. Un lien s’ouvre dans votre navigateur. |
+| Double-clic | Un élément annoté s’ouvre dans Coup d’œil avec son annotation et son contenu d’origine. Les autres s’ouvrent dans Aperçu et les liens dans votre navigateur. |
 | Clic forcé | Un Coup d’œil rapide. |
 | Glisser dans une app | Envoie une copie. Elle reste sur la corde. |
 | Glisser dans un dossier | Elle y reste. Elle quitte la corde. |
@@ -62,6 +62,7 @@ Posez le pointeur au milieu de la barre des menus et la corde descend. Éloignez
 | <kbd>⌫</kbd>, le pointeur sur une photo | Laissez-la filer, comme son bouton d’angle. |
 | Clic droit, puis Partager | L’envoie par AirDrop, Messages, Mail et plus. Elle reste sur la corde. |
 | Clic droit, puis Épingler | Gardez-la : elle pend à gauche du nœud avec une pince gris sidéral, et aucune nouvelle capture ne la pousse. |
+| Appuyez brièvement sur <kbd>⌘</kbd> seul, le pointeur sur un élément annoté | Bascule entre l’aperçu d’origine et l’étiquette en papier qui porte l’annotation. |
 | Clic droit, puis Garder en main | Décrochez-la et gardez-la devant vous pendant que vous travaillez. Une note gardée en main est du texte que vous pouvez sélectionner. |
 | Dans le Finder, clic droit sur une image ou un fichier texte, puis Accrocher dans Tendedero | Accrochez-le à la corde, épinglé. |
 | Poser le pointeur sur une photo, avec Agrandir au survol activé | L’affiche en plus grand au milieu de l’écran. |
