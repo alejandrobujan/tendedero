@@ -49,9 +49,9 @@ Mỗi ảnh chụp màn hình bạn tạo ra, và mọi thứ bạn sao chép, �
 
 | | |
 |:--|:--|
-| Nhấp chuột | Sao chép. Ghi chú thì sao chép văn bản, giữ nguyên định dạng. |
+| Nhấp chuột | Nhấp vào thẻ chú thích để sao chép chú thích, hoặc vào thẻ gốc để sao chép nội dung. Văn bản ghi chú được sao chép với định dạng ban đầu. |
 | Nhấn và giữ | Mở trong công cụ Đánh dấu (Markup). Ghi chú thì mở ra để chỉnh sửa. |
-| Nhấp đúp | Mở trong Preview (Xem trước). Liên kết thì mở trong trình duyệt. |
+| Nhấp đúp | Với mục có chú thích, Xem nhanh (Quick Look) hiển thị cả chú thích lẫn nội dung gốc. Các mục khác mở trong Preview (Xem trước), còn liên kết mở trong trình duyệt. |
 | Nhấn mạnh (Force click) | Mở bằng Xem nhanh (Quick Look). |
 | Kéo vào một ứng dụng | Gửi một bản sao. Mục đó vẫn ở trên dây. |
 | Kéo vào một thư mục | Lưu tại đó. Mục đó rời khỏi dây. |
@@ -62,6 +62,7 @@ Mỗi ảnh chụp màn hình bạn tạo ra, và mọi thứ bạn sao chép, �
 | <kbd>⌫</kbd> khi đặt con trỏ trên ảnh | Bỏ đi, tương tự nút ở góc ảnh. |
 | Nhấp chuột phải, chọn Chia sẻ | Gửi qua AirDrop, Tin nhắn, Mail và nhiều ứng dụng khác. Ảnh vẫn ở trên dây. |
 | Nhấp chuột phải, chọn Ghim | Giữ ảnh lại: ảnh được treo bên trái nút thắt bằng kẹp màu xám không gian và không bị ảnh mới đẩy ra khỏi dây. |
+| Chỉ nhấn rồi thả phím <kbd>⌘</kbd> khi con trỏ ở trên mục có chú thích | Chuyển qua lại giữa bản xem trước gốc và thẻ chú thích. |
 | Nhấp chuột phải, chọn Giữ trên tay | Nhấc ảnh khỏi dây và giữ nổi ngay trước mặt trong lúc bạn làm việc. Ghi chú đang giữ là văn bản bạn có thể chọn. |
 | Trong Finder, nhấp chuột phải vào ảnh hoặc tệp văn bản, chọn Treo lên Tendedero | Treo lên dây ở trạng thái đã ghim. |
 | Đặt con trỏ lên một ảnh khi đã bật Phóng to khi di chuột | Xem ảnh lớn hơn ở giữa màn hình. |

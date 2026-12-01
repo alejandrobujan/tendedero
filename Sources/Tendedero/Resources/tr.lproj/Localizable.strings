@@ -81,6 +81,12 @@
 /* Pinning and holding photos */
 "Pin" = "Sabitle";
 "Unpin" = "Sabitlemeyi kaldır";
+"Add Annotation…" = "Açıklama ekle…";
+"Edit Annotation…" = "Açıklamayı düzenle…";
+"Remove Annotation" = "Açıklamayı kaldır";
+"Annotation" = "Açıklama";
+"Save" = "Kaydet";
+"Cancel" = "Vazgeç";
 "Hold" = "Elinde tut";
 "Hang back" = "İpe geri koy";
 "Hang everything back" = "Hepsini ipe geri koy";

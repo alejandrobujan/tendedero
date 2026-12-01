@@ -2,9 +2,10 @@ import AppKit
 import Quartz
 
 /// A quick look at a photo without opening it: the same Quick Look window
-/// Finder shows. Space with the pointer on a photo, a force click, or Quick
-/// Look from its menu. The arrow keys go through the rest of the line, and
-/// Space or Escape closes it.
+/// Finder shows. Space with the pointer on a photo, a force click, Quick
+/// Look from its menu, or a double click on a named card. Its annotation is
+/// the title of the same window, and the arrows go through the rest of the
+/// line. Space or Escape closes it.
 ///
 /// The line never takes the keyboard from the app you are in: Space is only
 /// borrowed while the pointer rests on a photo, and the window takes the
@@ -13,11 +14,21 @@ import Quartz
 final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     static let shared = QuickLook()
 
-    private var urls: [URL] = []
+    final class Item: NSObject, QLPreviewItem {
+        let previewItemURL: URL!
+        let previewItemTitle: String!
 
-    func show(_ urls: [URL], at index: Int) {
-        guard !urls.isEmpty, let panel = QLPreviewPanel.shared() else { return }
-        self.urls = urls
+        init(url: URL, name: String?) {
+            previewItemURL = url
+            previewItemTitle = name
+        }
+    }
+
+    private var items: [Item] = []
+
+    func show(_ items: [Item], at index: Int) {
+        guard items.indices.contains(index), let panel = QLPreviewPanel.shared() else { return }
+        self.items = items
         NSApp.activate(ignoringOtherApps: true)
         // Quick Look asks the responder chain who controls it; with no
         // window of ours that is the app delegate, which hands it to us.
@@ -35,17 +46,17 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegat
     func release(_ panel: QLPreviewPanel) {
         panel.dataSource = nil
         panel.delegate = nil
-        urls = []
+        items = []
     }
 
     // MARK: QLPreviewPanelDataSource
 
     nonisolated func numberOfPreviewItems(in panel: QLPreviewPanel!) -> Int {
-        MainActor.assumeIsolated { urls.count }
+        MainActor.assumeIsolated { items.count }
     }
 
     nonisolated func previewPanel(_ panel: QLPreviewPanel!, previewItemAt index: Int) -> QLPreviewItem! {
-        MainActor.assumeIsolated { urls.indices.contains(index) ? urls[index] as NSURL : nil }
+        MainActor.assumeIsolated { items.indices.contains(index) ? items[index] : nil }
     }
 
     // MARK: QLPreviewPanelDelegate
@@ -61,7 +72,7 @@ final class QuickLook: NSObject, QLPreviewPanelDataSource, QLPreviewPanelDelegat
         }
         return MainActor.assumeIsolated {
             let next = panel.currentPreviewItemIndex + step
-            guard urls.indices.contains(next) else { return true }
+            guard items.indices.contains(next) else { return true }
             panel.currentPreviewItemIndex = next
             return true
         }

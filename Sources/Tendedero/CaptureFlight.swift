@@ -44,6 +44,7 @@ final class CaptureFlight {
     private let to: CGRect
     private let tilt: CGFloat
     private var falling = false
+    private var paperID: UUID?
     private var duration: CFTimeInterval = CaptureFlight.duration
     private var start: CFTimeInterval = 0
     private var timer: Timer?
@@ -88,7 +89,31 @@ final class CaptureFlight {
         flight.run()
     }
 
-    private init(image: CGImage, from: CGRect, to: CGRect, tilt: CGFloat, screen: NSScreen) {
+    /// The paper slips out while the original card and clip stay on the line.
+    static func fallPaper(id: UUID, image: CGImage, paper: CGRect, tilt: CGFloat,
+                          coveringClip: CGRect?, on screen: NSScreen) {
+        cancelPaperFalls { $0 == id }
+        let flight = CaptureFlight(image: image, from: paper, to: paper, tilt: tilt, screen: screen, paperOnly: true)
+        flight.paperID = id
+        flight.falling = true
+        flight.duration = 0.48
+        flight.preparePaper(coveringClip: coveringClip)
+        current.append(flight)
+        flight.completion = { [weak flight] in current.removeAll { $0 === flight } }
+        flight.run()
+    }
+
+    static func cancelPaperFalls(where shouldCancel: (UUID) -> Bool) {
+        for flight in current.filter({ $0.paperID.map(shouldCancel) == true }) {
+            flight.timer?.invalidate()
+            flight.timer = nil
+            flight.window.orderOut(nil)
+            flight.completion()
+        }
+    }
+
+    private init(image: CGImage, from: CGRect, to: CGRect, tilt: CGFloat, screen: NSScreen,
+                 paperOnly: Bool = false) {
         self.from = from
         self.to = to
         self.tilt = tilt
@@ -112,6 +137,20 @@ final class CaptureFlight {
         container.shadowRadius = 10
         container.shadowOffset = CGSize(width: 0, height: -5)
 
+        photo.contents = image
+        photo.contentsGravity = .resizeAspectFill
+        photo.masksToBounds = true
+        photo.contentsScale = scale
+        host.layer?.addSublayer(container)
+
+        if paperOnly {
+            container.shadowOpacity = 0.23
+            container.shadowRadius = 2.5
+            container.shadowOffset = CGSize(width: 1, height: -2)
+            container.addSublayer(photo)
+            return
+        }
+
         glass.backgroundColor = NSColor(white: 0.97, alpha: 0.72).cgColor
         edge.colors = [NSColor(white: 1, alpha: 0.9).cgColor, NSColor(white: 1, alpha: 0.25).cgColor]
         edge.startPoint = CGPoint(x: 0.5, y: 1); edge.endPoint = CGPoint(x: 0.5, y: 0)
@@ -119,11 +158,6 @@ final class CaptureFlight {
         edgeMask.strokeColor = NSColor.black.cgColor
         edgeMask.lineWidth = 1.5
         edge.mask = edgeMask
-
-        photo.contents = image
-        photo.contentsGravity = .resizeAspectFill
-        photo.masksToBounds = true
-        photo.contentsScale = scale
 
         clip.colors = [NSColor(white: 0.70, alpha: 1).cgColor, NSColor(white: 0.93, alpha: 1).cgColor,
                        NSColor(white: 0.82, alpha: 1).cgColor, NSColor(white: 0.62, alpha: 1).cgColor]
@@ -138,11 +172,37 @@ final class CaptureFlight {
         container.addSublayer(photo)
         container.addSublayer(edge)
         container.addSublayer(clip)
-        host.layer?.addSublayer(container)
+    }
+
+    private func preparePaper(coveringClip: CGRect?) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        container.bounds = CGRect(origin: .zero, size: to.size)
+        photo.frame = container.bounds
+        // A rear label keeps passing behind the live card and clothespin.
+        guard let coveringClip else {
+            window.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue - 1)
+            return
+        }
+        guard let host = window.contentView else { return }
+        // The front label starts under the part of the clip still gripping it.
+        let clip = coveringClip.offsetBy(dx: -window.frame.minX, dy: -window.frame.minY)
+        let path = CGMutablePath()
+        path.addRect(host.bounds)
+        path.addRoundedRect(in: clip, cornerWidth: 3.5, cornerHeight: 3.5)
+        let mask = CAShapeLayer()
+        mask.frame = host.bounds
+        mask.path = path
+        mask.fillRule = .evenOdd
+        host.layer?.mask = mask
     }
 
     private func run() {
-        if falling { update(1); updateFall(0) } else { update(0) }
+        if falling {
+            if paperID == nil { update(1) }
+            updateFall(0)
+        } else { update(0) }
         window.orderFrontRegardless()
         start = CACurrentMediaTime()
         let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
@@ -175,10 +235,13 @@ final class CaptureFlight {
     private func updateFall(_ raw: Double) {
         let e = CGFloat(raw * raw * raw)
         let origin = window.frame.origin
-        let angle = tilt + (tilt * 7 + 20) * e
+        let isPaper = paperID != nil
+        let angle = tilt + (isPaper ? 19 : tilt * 7 + 20) * e
+        let x = to.midX - origin.x + (isPaper ? 16 * e : 0)
+        let y = to.maxY - origin.y - (isPaper ? 350 : 520) * e
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        container.position = CGPoint(x: to.midX - origin.x, y: to.maxY - origin.y - 520 * e)
+        container.position = CGPoint(x: x, y: y)
         container.setAffineTransform(CGAffineTransform(rotationAngle: -angle * .pi / 180))
         container.opacity = Float(1 - e)
         CATransaction.commit()

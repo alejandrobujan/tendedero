@@ -81,6 +81,12 @@
 /* Pinning and holding photos */
 "Pin" = "Fixar";
 "Unpin" = "Desafixar";
+"Add Annotation…" = "Adicionar anotação…";
+"Edit Annotation…" = "Editar anotação…";
+"Remove Annotation" = "Remover anotação";
+"Annotation" = "Anotação";
+"Save" = "Salvar";
+"Cancel" = "Cancelar";
 "Hold" = "Segurar";
 "Hang back" = "Devolver ao varal";
 "Hang everything back" = "Devolver tudo ao varal";

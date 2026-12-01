@@ -23,6 +23,7 @@ enum Layout {
 
     static var photoMaxHeight: CGFloat { (104 * size.scale).rounded() }
     static var cardWidth: CGFloat { (150 * size.scale).rounded() }
+    static var namePaperSize: CGSize { CGSize(width: 96 * size.scale, height: 72 * size.scale) }
     static var spacing: CGFloat { cardWidth + 24 }
     static var panelHeight: CGFloat { photoMaxHeight + 106 }
     static let ropeTop: CGFloat = 10
@@ -143,6 +144,9 @@ struct LineView: View {
         .onPreferenceChange(HitRectsKey.self) { rects in
             line.hitRects = rects
         }
+        .onPreferenceChange(PaperHitRectsKey.self) { rects in
+            line.paperHitRects = rects
+        }
     }
 
     /// Where the first photo past the pinned ones hangs at rest on a
@@ -253,6 +257,13 @@ struct Rope: View {
 }
 
 struct HitRectsKey: PreferenceKey {
+    static var defaultValue: [UUID: CGRect] = [:]
+    static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+struct PaperHitRectsKey: PreferenceKey {
     static var defaultValue: [UUID: CGRect] = [:]
     static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
         value.merge(nextValue()) { $1 }

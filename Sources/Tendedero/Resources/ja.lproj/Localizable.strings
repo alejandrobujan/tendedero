@@ -81,6 +81,12 @@
 /* Pinning and holding photos */
 "Pin" = "ピン留め";
 "Unpin" = "ピン留めを外す";
+"Add Annotation…" = "注釈を追加…";
+"Edit Annotation…" = "注釈を編集…";
+"Remove Annotation" = "注釈を削除";
+"Annotation" = "注釈";
+"Save" = "保存";
+"Cancel" = "キャンセル";
 "Hold" = "手に取る";
 "Hang back" = "ロープに戻す";
 "Hang everything back" = "すべてロープに戻す";
