@@ -304,7 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let icon = NSImage(named: "Tendedero") ?? NSApp.applicationIconImage { alert.icon = icon }
         let login = Self.shouldOfferLogin ? NSButton(checkboxWithTitle: L("Open at login"), target: nil, action: nil) : nil
         if let login {
-            login.state = .on
+            login.state = Self.loginDefault
             alert.accessoryView = login
             Self.loginOffered()
         }
@@ -466,10 +466,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.addButton(withTitle: L("Not now"))
         if let icon = NSImage(named: "Tendedero") ?? NSApp.applicationIconImage { alert.icon = icon }
         // A menu bar app that does not open at login is gone after the first
-        // restart, so the first launch offers it too, ticked.
+        // restart, so the first launch offers it too (ticked outside the App Store).
         let login = Self.shouldOfferLogin ? NSButton(checkboxWithTitle: L("Open at login"), target: nil, action: nil) : nil
         if let login {
-            login.state = .on
+            login.state = Self.loginDefault
             alert.accessoryView = login
             Self.loginOffered()
         }
@@ -507,7 +507,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return box
         }
         let login = Self.shouldOfferLogin ? NSButton(checkboxWithTitle: L("Open at login"), target: nil, action: nil) : nil
-        login?.state = .on
+        login?.state = Self.loginDefault
         if login != nil { Self.loginOffered() }
         let stack = NSStackView(views: boxes + (login.map { [$0] } ?? []))
         stack.orientation = .vertical
@@ -528,6 +528,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Open at login
 
     private static let loginOfferedKey = "loginOfferedVersion"
+    /// The App Store requires consent before opening at login, so there the
+    /// box starts unticked and only a tick from the user turns it on.
+    #if APP_STORE
+    private static let loginDefault: NSControl.StateValue = .off
+    #else
+    private static let loginDefault: NSControl.StateValue = .on
+    #endif
     private static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
