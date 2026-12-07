@@ -2,12 +2,18 @@
 
 /* AppDelegate */
 "Let Tendedero handle your screenshots?" = "让 Tendedero 接管你的截图？";
+"Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when Tendedero quits." = "你截图的那一瞬间，图片就会挂到晾衣绳上——没有浮动缩略图，也不会堆到桌面上。拖进文件夹即保留，点叉即丢弃。随时可以从菜单栏关掉，退出 Tendedero 后你的设置会自动还原。";
 "Turn on" = "开启";
 "Not now" = "以后再说";
 "Hide line" = "隐藏晾衣绳";
 "Show line" = "显示晾衣绳";
 "Take everything down" = "全部取下";
+"Put back" = "挂回去";
+"Screenshots" = "截图";
 "Handle screenshots" = "接管截图";
+"Screenshots hang instantly and skip the Desktop" = "截图即刻挂上，不再经过桌面";
+"Copy each screenshot" = "自动复制每张截图";
+"Each new screenshot goes to the clipboard as it hangs" = "新截图挂上时即复制到剪贴板";
 "Open screenshots folder" = "打开截图文件夹";
 "Sounds" = "声音";
 "Open at login" = "登录时打开";
@@ -20,8 +26,8 @@
 "%d photos" = "%d 张";
 "Also watch folders" = "同时监视文件夹";
 "Add Folder…" = "添加文件夹…";
-"Stop Watching" = "停止监视";
 "Watch" = "监视";
+"Show “%@” in Finder" = "在访达中显示“%@”";
 "New images saved to this folder will hang on the line." = "保存到此文件夹的新图片会挂到晾衣绳上。";
 "Shortcut" = "快捷键";
 "Change Shortcut…" = "更改快捷键…";
@@ -38,16 +44,27 @@
 "When the pointer rests in the menu bar" = "指针停在菜单栏时";
 "When something new hangs" = "有新内容挂上时";
 "Over full screen apps" = "在全屏 App 上";
-"Hang copied images" = "挂上复制的图片";
+"Hang what you copy" = "挂上复制的内容";
+"Hang what you copy too?" = "也挂上你复制的内容？";
+"Images, text and links you copy can hang on the line as well: text as a note, a link with its site. They stay on this Mac, and nothing is ever kept from a password field. Change it anytime under Hang what you copy in the menu bar." = "你复制的图片、文字和链接也可以挂到绳上：文字成为一张便签，链接显示所属网站。它们只留在这台 Mac 上，密码栏里的内容绝不会被保存。随时可在菜单栏的“挂上复制的内容”中更改。";
+"Images" = "图片";
+"Text" = "文字";
+"Links" = "链接";
 "Images you copy hang on the line too" = "复制的图片也会挂上绳";
 "Tendedero, hanging copied images" = "Tendedero，正在挂上复制的图片";
+"The line is empty" = "晾衣绳上是空的";
+"%d on the line" = "晾衣绳上有 %d 张";
 
 /* GrabArea */
 "Copy" = "复制";
+"Copy Path" = "复制路径";
+"Copy Paths" = "复制路径";
 "Open" = "打开";
+"Open Link" = "打开链接";
 "Quick Look" = "快速查看";
 "Markup" = "标记";
 "Show in Finder" = "在访达中显示";
+"Share…" = "共享…";
 "Save to Desktop" = "存储到桌面";
 "Discard" = "丢弃";
 "Take down" = "取下";
@@ -61,13 +78,39 @@
 /* PeggedView */
 "Copied" = "已复制";
 
+/* Pinning and holding photos */
+"Pin" = "固定";
+"Unpin" = "取消固定";
+"Hold" = "拿在手上";
+"Hang back" = "放回绳上";
+"Hang everything back" = "全部放回绳上";
+"Actual Size" = "实际大小";
+
+/* Selecting photos */
+"%d selected" = "已选择 %d 张";
+"Shift-click to select photos" = "按住 Shift 点击以选择图片";
+// Save availability
+"Save to Desktop (inbox or Desktop only)" = "存储到桌面（仅收纳目录或桌面）";
+
+/* Open at login, offered on each install and update */
+"Open Tendedero at login?" = "登录时打开 Tendedero？";
+"Tendedero does not open when you log in, so after a restart the line is gone until you open it again." = "Tendedero 不会在登录时打开，所以重新启动后，晾衣绳会一直不见，直到你再次打开它。";
+
+/* Copied text */
+"Text you copy hangs on the line too" = "复制的文字也会挂在绳子上";
+"Links you copy hang on the line too" = "复制的链接也会挂上绳";
+
+/* Searching the line */
+"Search the line" = "在晾衣绳上搜索";
+"%d of %d" = "%d / %d";
+
+/* Zoom on hover */
+"Zoom on hover" = "悬停时放大";
+
 /* Screenshot location */
-"Screenshots will hang instantly and save to the folder in Screenshot location, without the floating thumbnail. The default folder is temporary; files in a custom folder are kept when taken off the line. Your previous screenshot settings return when Tendedero quits." = "截图会立即挂上，并保存到「截图保存位置」中选择的文件夹，不显示浮动缩略图。默认文件夹用于临时存放；自定义文件夹中的图片从绳上取下后仍会保留。退出 Tendedero 后会恢复原来的截图设置。";
-"Screenshots hang instantly and save to the selected folder" = "截图即刻挂上，并保存到所选文件夹";
-"Screenshot location" = "截图保存位置";
-"Default temporary folder" = "默认临时文件夹";
-"Choose Folder…" = "选择文件夹…";
-"Open selected folder" = "打开所选文件夹";
-"Screenshots in a custom folder are kept when taken off the line. Choose a folder outside the default temporary folder." = "自定义文件夹中的截图从绳上取下后仍会保留。请选择默认临时文件夹以外的位置。";
+"Screenshot location" = "截图位置";
+"Choose Folder…" = "选取文件夹…";
+"Tendedero’s hidden folder" = "Tendedero 的隐藏文件夹";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "保存在你所选文件夹中的截图，从晾衣绳上取下后仍会留在那里。";
 "Could not use the screenshot folder" = "无法使用截图文件夹";
-"Choose a writable folder and try again." = "请选择可写入的文件夹，然后重试。";
+"Choose a writable folder and try again." = "请选取一个可写入的文件夹，然后重试。";

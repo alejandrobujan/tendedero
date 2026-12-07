@@ -2,12 +2,18 @@
 
 /* AppDelegate */
 "Let Tendedero handle your screenshots?" = "¿Quieres que Tendedero se encargue de tus capturas?";
+"Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when Tendedero quits." = "Las capturas se colgarán al instante, sin la miniatura flotante, y no se acumularán en el Escritorio. Arrastra una a una carpeta para guardarla, o descártala con la cruz. Puedes desactivarlo desde la barra de menús, y tus ajustes vuelven a ser los de antes al salir de Tendedero.";
 "Turn on" = "Activar";
 "Not now" = "Ahora no";
 "Hide line" = "Ocultar tendedero";
 "Show line" = "Mostrar tendedero";
 "Take everything down" = "Descolgar todo";
+"Put back" = "Volver a colgar";
+"Screenshots" = "Capturas";
 "Handle screenshots" = "Encargarse de las capturas";
+"Screenshots hang instantly and skip the Desktop" = "Las capturas se cuelgan al instante y no pasan por el Escritorio";
+"Copy each screenshot" = "Copiar cada captura";
+"Each new screenshot goes to the clipboard as it hangs" = "Cada captura nueva se copia al portapapeles al colgarse";
 "Open screenshots folder" = "Abrir carpeta de capturas";
 "Sounds" = "Sonidos";
 "Open at login" = "Abrir al iniciar sesión";
@@ -20,8 +26,8 @@
 "%d photos" = "%d fotos";
 "Also watch folders" = "Vigilar también carpetas";
 "Add Folder…" = "Añadir carpeta…";
-"Stop Watching" = "Dejar de vigilar";
 "Watch" = "Vigilar";
+"Show “%@” in Finder" = "Mostrar «%@» en Finder";
 "New images saved to this folder will hang on the line." = "Las imágenes nuevas que se guarden en esta carpeta se colgarán en la cuerda.";
 "Shortcut" = "Atajo";
 "Change Shortcut…" = "Cambiar atajo…";
@@ -38,16 +44,27 @@
 "When the pointer rests in the menu bar" = "Al dejar el puntero en la barra de menús";
 "When something new hangs" = "Cuando se cuelga algo nuevo";
 "Over full screen apps" = "Sobre apps a pantalla completa";
-"Hang copied images" = "Colgar imágenes copiadas";
+"Hang what you copy" = "Colgar lo que copias";
+"Hang what you copy too?" = "¿Colgar también lo que copias?";
+"Images, text and links you copy can hang on the line as well: text as a note, a link with its site. They stay on this Mac, and nothing is ever kept from a password field. Change it anytime under Hang what you copy in the menu bar." = "Las imágenes, el texto y los enlaces que copias también pueden colgarse: el texto como una nota, un enlace con su sitio. Se quedan en este Mac, y nunca se guarda nada de un campo de contraseña. Puedes cambiarlo cuando quieras en Colgar lo que copias, en la barra de menús.";
+"Images" = "Imágenes";
+"Text" = "Texto";
+"Links" = "Enlaces";
 "Images you copy hang on the line too" = "Las imágenes que copias también se cuelgan";
 "Tendedero, hanging copied images" = "Tendedero, colgando imágenes copiadas";
+"The line is empty" = "La cuerda está vacía";
+"%d on the line" = "%d en la cuerda";
 
 /* GrabArea */
 "Copy" = "Copiar";
+"Copy Path" = "Copiar ruta";
+"Copy Paths" = "Copiar rutas";
 "Open" = "Abrir";
+"Open Link" = "Abrir enlace";
 "Quick Look" = "Vista Rápida";
 "Markup" = "Marcación";
 "Show in Finder" = "Mostrar en Finder";
+"Share…" = "Compartir…";
 "Save to Desktop" = "Guardar en el Escritorio";
 "Discard" = "Descartar";
 "Take down" = "Descolgar";
@@ -61,13 +78,39 @@
 /* PeggedView */
 "Copied" = "Copiado";
 
+/* Pinning and holding photos */
+"Pin" = "Fijar";
+"Unpin" = "Dejar de fijar";
+"Hold" = "Sostener";
+"Hang back" = "Devolver a la cuerda";
+"Hang everything back" = "Devolver todo a la cuerda";
+"Actual Size" = "Tamaño real";
+
+/* Selecting photos */
+"%d selected" = "Selección: %d";
+"Shift-click to select photos" = "Mayús-clic para seleccionar fotos";
+// Save availability
+"Save to Desktop (inbox or Desktop only)" = "Guardar en el escritorio (solo carpeta de Tendedero o escritorio)";
+
+/* Open at login, offered on each install and update */
+"Open Tendedero at login?" = "¿Abrir Tendedero al iniciar sesión?";
+"Tendedero does not open when you log in, so after a restart the line is gone until you open it again." = "Tendedero no se abre al iniciar sesión, así que tras reiniciar la cuerda no está hasta que vuelvas a abrirlo.";
+
+/* Copied text */
+"Text you copy hangs on the line too" = "El texto que copias también se cuelga";
+"Links you copy hang on the line too" = "Los enlaces que copias también se cuelgan";
+
+/* Searching the line */
+"Search the line" = "Buscar en la cuerda";
+"%d of %d" = "%d de %d";
+
+/* Zoom on hover */
+"Zoom on hover" = "Ampliar al pasar el puntero";
+
 /* Screenshot location */
-"Screenshots will hang instantly and save to the folder in Screenshot location, without the floating thumbnail. The default folder is temporary; files in a custom folder are kept when taken off the line. Your previous screenshot settings return when Tendedero quits." = "Las capturas se cuelgan al instante y se guardan en la carpeta elegida en Ubicación de las capturas, sin la miniatura flotante. La carpeta predeterminada es temporal; los archivos de una carpeta personalizada se conservan al descolgarlos. Al salir de Tendedero se restablecen tus ajustes anteriores de captura.";
-"Screenshots hang instantly and save to the selected folder" = "Las capturas se cuelgan al instante y se guardan en la carpeta seleccionada";
 "Screenshot location" = "Ubicación de las capturas";
-"Default temporary folder" = "Carpeta temporal predeterminada";
 "Choose Folder…" = "Elegir carpeta…";
-"Open selected folder" = "Abrir la carpeta seleccionada";
-"Screenshots in a custom folder are kept when taken off the line. Choose a folder outside the default temporary folder." = "Las capturas de una carpeta personalizada se conservan al descolgarlas. Elige una carpeta fuera de la carpeta temporal predeterminada.";
+"Tendedero’s hidden folder" = "Carpeta oculta de Tendedero";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Las capturas que se guardan en una carpeta elegida por ti se quedan allí cuando las descuelgas.";
 "Could not use the screenshot folder" = "No se pudo usar la carpeta de capturas";
-"Choose a writable folder and try again." = "Elige una carpeta con permiso de escritura e inténtalo de nuevo.";
+"Choose a writable folder and try again." = "Elige una carpeta en la que se pueda escribir e inténtalo de nuevo.";

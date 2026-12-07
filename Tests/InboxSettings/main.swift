@@ -17,7 +17,8 @@ final class Fixture {
     }
 
     func makeSettings() -> InboxSettings {
-        InboxSettings(defaultFolder: root.appendingPathComponent("Temporary"), defaults: defaults,
+        InboxSettings(defaultFolder: root.appendingPathComponent("Temporary"),
+                      privateFolder: root.appendingPathComponent("Private"), defaults: defaults,
                       read: { [unowned self] in self.values[$0] },
                       write: { [unowned self] key, value in
                           self.values[key] = value
@@ -25,8 +26,14 @@ final class Fixture {
                       })
     }
 
+    func wasOfferedNow() { defaults.set(true, forKey: "inboxOffered") }
+
     deinit {
         defaults.removePersistentDomain(forName: suite)
+        // The empty domain would stay behind as a file in ~/Library/Preferences.
+        let preferences = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Preferences/\(suite).plist")
+        try? FileManager.default.removeItem(at: preferences)
         try? FileManager.default.removeItem(at: root)
     }
 }
@@ -129,7 +136,8 @@ try check("external changes to each capture location key are preserved") { f in
 }
 
 try check("legacy saved settings restore after changing to a custom folder") { f in
-    let temporary = f.settings.defaultFolder.path
+    // Releases before a folder could be chosen applied the hidden folder.
+    let temporary = f.settings.privateFolder.path
     f.values = ["location": temporary, "show-thumbnail": false]
     f.defaults.set(["location": "/Original", "thumbnail": true], forKey: "inboxSavedSettings")
     f.settings.isEnabled = true
@@ -164,6 +172,65 @@ try check("reject custom destinations inside the temporary folder, including sym
         do { try f.settings.selectFolder(destination) } catch { rejected = true }
         require(rejected && f.settings.customFolder == nil, "Accepted a custom folder inside temporary storage")
     }
+}
+
+try check("a new install starts in the default folder, and stays there") { f in
+    f.settings.settle()
+    require(f.settings.folder.path == f.settings.defaultFolder.path, "New install did not start in the default folder")
+    require(f.settings.customFolder == nil, "The default folder counted as a custom one")
+    // Copying an image creates the hidden folder; that is not an old install.
+    try FileManager.default.createDirectory(at: f.settings.privateFolder, withIntermediateDirectories: true)
+    f.wasOfferedNow()
+    let restarted = f.makeSettings()
+    restarted.settle()
+    require(restarted.folder.path == f.settings.defaultFolder.path, "A later launch moved a new install to the hidden folder")
+}
+
+try check("an earlier install keeps the hidden folder") { f in
+    f.defaults.set(true, forKey: "inboxOffered")
+    f.settings.settle()
+    require(f.settings.folder.path == f.settings.privateFolder.path, "An earlier install was moved")
+    require(f.settings.customFolder == nil, "The hidden folder counted as a custom one")
+
+    let g = try Fixture()
+    try FileManager.default.createDirectory(at: g.settings.privateFolder, withIntermediateDirectories: true)
+    g.settings.settle()
+    require(g.settings.folder.path == g.settings.privateFolder.path, "An install with files in the hidden folder was moved")
+}
+
+try check("updating with inbox mode on restores the user's own settings, not the hidden folder") { f in
+    // As an earlier release leaves things: macOS points at the hidden folder,
+    // the user's own values are saved, and there is no applied-folder key.
+    let hidden = f.settings.privateFolder.path
+    f.values = ["location": hidden, "location-screenshot": hidden, "location-screenrecording": hidden,
+                "show-thumbnail": false, "target": "file"]
+    f.defaults.set(["location": "/Original", "thumbnail": true, "recordingSaved": true, "targetSaved": true],
+                   forKey: "inboxSavedSettings")
+    f.defaults.set(true, forKey: "inboxOffered")
+    f.settings.isEnabled = true
+    f.settings.settle()
+    try f.settings.apply()
+    require(f.settings.folder.path == hidden, "The update moved screenshots out of the hidden folder")
+    // Then moved to Pictures from the menu, and the app quits.
+    try f.settings.selectFolder(nil)
+    require(f.values["location"] as? String == f.settings.defaultFolder.path, "Switching did not reach macOS")
+    f.settings.restore()
+    require(f.values["location"] as? String == "/Original", "Quitting left macOS pointing at a Tendedero folder")
+    require(f.values["show-thumbnail"] as? Bool == true, "Quitting did not bring the thumbnail back")
+}
+
+try check("both of Tendedero's own folders send their files to the Trash") { f in
+    f.defaults.set(true, forKey: "inboxOffered")
+    f.settings.settle()
+    let old = f.settings.privateFolder.appendingPathComponent("old.png")
+    let new = f.settings.defaultFolder.appendingPathComponent("new.png")
+    try f.settings.selectFolder(nil)
+    require(f.settings.isTemporaryFile(old) && f.settings.isTemporaryFile(new), "An own folder lost Trash semantics")
+    try f.settings.selectFolder(f.settings.privateFolder)
+    require(f.settings.customFolder == nil, "Choosing the hidden folder made it a custom one")
+    var rejected = false
+    do { try f.settings.selectFolder(f.settings.privateFolder.appendingPathComponent("Inside")) } catch { rejected = true }
+    require(rejected, "Accepted a custom folder inside the hidden folder")
 }
 
 print("\(passed) inbox checks passed")

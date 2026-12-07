@@ -9,7 +9,8 @@ import SwiftUI
 /// - The Trash discards it.
 /// - Nowhere that accepts it: the photo flies back to the line.
 ///
-/// Click copies, press and hold opens Markup, the corner cross discards.
+/// Click copies, double click opens, press and hold opens Markup, the corner
+/// cross discards.
 struct GrabArea: NSViewRepresentable {
     let item: Pegged
     let line: Line
@@ -30,6 +31,14 @@ struct GrabArea: NSViewRepresentable {
         let isRecording = item.isRecording
         view.url = item.url
         view.dragImage = item.thumb
+        view.isHeld = item.held
+        view.toolTip = L("Shift-click to select photos")
+        view.onSelect = { line.toggleSelection(id) }
+        // Pressing a selected photo keeps the selection, so it can be
+        // dragged as a group; a plain click on it clears it when released.
+        view.onPlainPress = { if !line.selectedIDs.contains(id) { line.clearSelection() } }
+        view.onPlainClick = { line.clearSelection() }
+        view.onHangBack = { line.onHangBack?(id) }
         view.onClick = { line.copy(id) }
         view.onDoubleClick = { line.open(id) }
         view.onDragStart = { line.draggingID = id }
@@ -38,28 +47,69 @@ struct GrabArea: NSViewRepresentable {
             // Moved into a folder: it is saved where you wanted it.
             line.prune()
         }
-        view.onTrash = { line.trash(id) }
-        view.onDiscard = { line.discard(id) }
+        // A photo selected with others drags them all, and they go to the
+        // Trash together.
+        let inGroup = { line.selectedIDs.contains(id) && line.selectedIDs.count > 1 }
+        view.dragGroup = { inGroup() ? line.selectedItems.map { ($0.url, $0.thumb) } : [] }
+        view.onTrash = {
+            if inGroup() { line.trash(line.selectedItems.map(\.id)) } else { line.trash(id) }
+        }
+        view.onDiscard = { line.pressCorner(id) }
         view.onLongPress = { line.markup(id) }
         view.onForceClick = { line.quickLook(id) }
         view.onPressChange = { pressed in line.pressedID = pressed ? id : nil }
-        view.menuProvider = {
+        view.menuProvider = { [weak view] in
+            if line.selectedIDs.contains(id) {
+                return selectionMenu(line.selectedItems, from: view)
+            }
+            line.clearSelection()
             let menu = NSMenu()
             // Items say themselves whether they can be used.
             menu.autoenablesItems = false
             menu.addItem(ClosureMenuItem(L("Copy")) { line.copy(id) })
-            menu.addItem(ClosureMenuItem(L("Open")) { line.open(id) })
+            menu.addItem(ClosureMenuItem(L("Copy Path")) { line.copyPath([id]) })
+            menu.addItem(ClosureMenuItem(L("Open")) { line.openFile(id) })
+            if isText(item.url), Note.cached(item.url)?.link != nil {
+                menu.addItem(ClosureMenuItem(L("Open Link")) { line.openLink(id) })
+            }
             menu.addItem(ClosureMenuItem(L("Quick Look")) { line.quickLook(id) })
             if !isRecording {
+                menu.addItem(ClosureMenuItem(L("Hold")) { line.onHold?(id) })
+            }
+            if !isRecording && !isText(item.url) {
                 menu.addItem(ClosureMenuItem(L("Markup")) { line.markup(id) })
             }
             menu.addItem(ClosureMenuItem(L("Show in Finder")) { line.reveal(id) })
-            let inInbox = line.isInInbox(id)
-            if inInbox {
-                menu.addItem(ClosureMenuItem(L("Save to Desktop")) { line.saveToDesktop(id) })
+            if let view, let url = view.url, let window = view.window {
+                // Sending it away is a section of its own.
+                menu.addItem(.separator())
+                let card = window.convertToScreen(view.convert(view.bounds, to: nil))
+                // Once the menu has closed, so the panel opens on its own.
+                let share = ClosureMenuItem(L("Share…")) {
+                    DispatchQueue.main.async { Share.shared.show(url, from: card) }
+                }
+                // The icon macOS uses for Share everywhere.
+                share.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: nil)
+                menu.addItem(share)
+                menu.addItem(.separator())
             }
+            let item = line.items.first(where: { $0.id == id })
+            let kept = item?.kept == true
+            if !kept {
+                menu.addItem(ClosureMenuItem(L("Pin")) { line.pin(id) })
+            } else if item?.byHand == false {
+                menu.addItem(ClosureMenuItem(L("Unpin")) { line.unpin(id) })
+            }
+            let inInbox = line.isInInbox(id)
+            menu.addItem(saveToDesktopItem([id]))
             menu.addItem(.separator())
-            if inInbox {
+            if kept {
+                // A pinned photo never goes to the Trash from here. One hung
+                // by hand comes down; one pinned from the line is unpinned above.
+                if item?.byHand == true {
+                    menu.addItem(ClosureMenuItem(L("Take down")) { line.discard(id) })
+                }
+            } else if inInbox {
                 menu.addItem(ClosureMenuItem(L("Discard")) { line.discard(id) })
             } else {
                 menu.addItem(ClosureMenuItem(L("Take down")) { line.discard(id) })
@@ -74,6 +124,59 @@ struct GrabArea: NSViewRepresentable {
             return menu
         }
     }
+
+    /// A menu captures the selection when it opens. New photos arriving
+    /// while it is open cannot become part of an action by accident.
+    private func selectionMenu(_ photos: [Pegged], from view: GrabView?) -> NSMenu {
+        let ids = photos.map(\.id)
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let count = NSMenuItem(title: String(format: L("%d selected"), photos.count), action: nil, keyEquivalent: "")
+        count.isEnabled = false
+        menu.addItem(count)
+        menu.addItem(.separator())
+        menu.addItem(ClosureMenuItem(L("Copy")) { line.copy(ids) })
+        menu.addItem(ClosureMenuItem(L("Copy Paths")) { line.copyPath(ids) })
+        menu.addItem(ClosureMenuItem(L("Open")) { line.open(ids) })
+        menu.addItem(ClosureMenuItem(L("Show in Finder")) { line.reveal(ids) })
+        if let view, let window = view.window {
+            let card = window.convertToScreen(view.convert(view.bounds, to: nil))
+            menu.addItem(.separator())
+            let share = ClosureMenuItem(L("Share…")) {
+                DispatchQueue.main.async { Share.shared.show(photos.map(\.url), from: card) }
+            }
+            share.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: nil)
+            menu.addItem(share)
+        }
+        menu.addItem(.separator())
+        if photos.contains(where: { !$0.kept }) {
+            menu.addItem(ClosureMenuItem(L("Pin")) { line.pin(ids) })
+        }
+        if photos.contains(where: { $0.kept && !$0.byHand }) {
+            menu.addItem(ClosureMenuItem(L("Unpin")) { line.unpin(ids) })
+        }
+        menu.addItem(saveToDesktopItem(ids))
+        menu.addItem(.separator())
+        let inInbox = photos.allSatisfy { !$0.kept && line.isInInbox($0.id) }
+        let discard = ClosureMenuItem(inInbox ? L("Discard") : L("Take down")) { line.discard(ids) }
+        discard.isEnabled = line.canDiscard(ids)
+        menu.addItem(discard)
+        return menu
+    }
+
+    /// Keep the action discoverable for a single photo too, and explain
+    /// why other source folders are not handled by this action.
+    private func saveToDesktopItem(_ ids: [UUID]) -> NSMenuItem {
+        // Preserve the single-photo action, including a photo held in hand.
+        let single = ids.count == 1 ? ids.first : nil
+        let enabled = single.map { line.canSaveToDesktop($0) } ?? line.canSaveToDesktop(ids)
+        let title = enabled ? L("Save to Desktop") : L("Save to Desktop (inbox or Desktop only)")
+        let item = ClosureMenuItem(title) {
+            if let single { line.saveToDesktop(single) } else { line.saveToDesktop(ids) }
+        }
+        item.isEnabled = enabled
+        return item
+    }
 }
 
 final class GrabView: NSView, NSDraggingSource {
@@ -83,6 +186,16 @@ final class GrabView: NSView, NSDraggingSource {
 
     var url: URL?
     var dragImage: NSImage?
+    /// Every photo that drags along with this one, when it is selected with
+    /// others. Empty for a drag of its own.
+    var dragGroup: () -> [(URL, NSImage)] = { [] }
+    /// Held in your hand: only its faded trace is on the line, and a click
+    /// on it is all it answers, to bring the photo back.
+    var isHeld = false
+    var onHangBack: () -> Void = {}
+    var onSelect: () -> Void = {}
+    var onPlainPress: () -> Void = {}
+    var onPlainClick: () -> Void = {}
     var onClick: () -> Void = {}
     var onDoubleClick: () -> Void = {}
     var onDragStart: () -> Void = {}
@@ -98,6 +211,10 @@ final class GrabView: NSView, NSDraggingSource {
     private var startedDrag = false
     private var holdTimer: Timer?
     private var didLongPress = false
+    private var pressedCross = false
+    /// A click copies only once it is clear it is not the first half of a
+    /// double click, which opens the photo and must leave the clipboard alone.
+    private static var clickTimer: Timer?
 
     /// How long you hold before Markup opens. Long enough not to fire on a
     /// slow click, short enough to feel deliberate.
@@ -117,9 +234,24 @@ final class GrabView: NSView, NSDraggingSource {
     }
 
     override func mouseDown(with event: NSEvent) {
+        Self.clickTimer?.invalidate()
+        Self.clickTimer = nil
+        pressedCross = false
+        if event.modifierFlags.contains(.shift) {
+            downPoint = nil
+            endPress()
+            if !isHeld { onSelect() }
+            return
+        }
+        onPlainPress()
+        if isHeld {
+            downPoint = nil
+            onHangBack()
+            return
+        }
         if isInCross(event) {
             downPoint = nil
-            onDiscard()
+            pressedCross = true
             return
         }
         if event.clickCount == 2 {
@@ -164,23 +296,78 @@ final class GrabView: NSView, NSDraggingSource {
         startedDrag = true
         endPress()
 
-        let item = NSDraggingItem(pasteboardWriter: url as NSURL)
-        item.setDraggingFrame(imageFrame(), contents: dragImage)
-        let session = beginDraggingSession(with: [item], event: event, source: self)
+        let group = dragGroup()
+        let items: [NSDraggingItem]
+        if group.count > 1 {
+            // A small pile, each with its own picture, set off a little.
+            let base = imageFrame()
+            items = group.enumerated().map { n, member in
+                let item = NSDraggingItem(pasteboardWriter: Self.dragWriter(for: member.0))
+                item.setDraggingFrame(base.offsetBy(dx: CGFloat(n) * 6, dy: CGFloat(-n) * 6), contents: member.1)
+                return item
+            }
+        } else {
+            let item = NSDraggingItem(pasteboardWriter: Self.dragWriter(for: url))
+            item.setDraggingFrame(imageFrame(), contents: dragImage)
+            items = [item]
+        }
+        let session = beginDraggingSession(with: items, event: event, source: self)
+        if items.count > 1 { session.draggingFormation = .pile }
         // Released where nothing accepts it: it flies back to the line.
         session.animatesToStartingPositionsOnCancelOrFail = true
         GrabView.isDragging = true
         onDragStart()
     }
 
+    /// A photo drags as its file. A note drags as its words for apps, styled
+    /// when it has a style, and as its file for Finder.
+    private static func dragWriter(for url: URL) -> NSPasteboardWriting {
+        guard isText(url) else { return url as NSURL }
+        let item = NSPasteboardItem()
+        if url.pathExtension.lowercased() == "rtf", let data = try? Data(contentsOf: url),
+           let rich = NSAttributedString(rtf: data, documentAttributes: nil) {
+            item.setString(rich.string, forType: .string)
+            item.setData(data, forType: .rtf)
+        } else if let data = try? Data(contentsOf: url) {
+            item.setString(String(decoding: data, as: UTF8.self), forType: .string)
+        }
+        item.setString(url.absoluteString, forType: .fileURL)
+        return item
+    }
+
     override func mouseUp(with event: NSEvent) {
         endPress()
-        if downPoint != nil && !startedDrag && !didLongPress && event.clickCount == 1 { onClick() }
+        if pressedCross {
+            pressedCross = false
+            downPoint = nil
+            if isInCross(event) { onDiscard() }
+            return
+        }
+        if downPoint != nil && !startedDrag && !didLongPress && event.clickCount == 1 {
+            onPlainClick()
+            // Waits as long as the system lets a second click count as a double click.
+            Self.clickTimer?.invalidate()
+            // The copy goes ahead even if the line redraws this view meanwhile.
+            let copy = onClick
+            let timer = Timer(timeInterval: NSEvent.doubleClickInterval, repeats: false) { _ in
+                MainActor.assumeIsolated {
+                    Self.clickTimer = nil
+                    copy()
+                }
+            }
+            // Keeps time while a menu or a drag runs the loop in another mode.
+            RunLoop.main.add(timer, forMode: .common)
+            Self.clickTimer = timer
+        }
         downPoint = nil
         didLongPress = false
     }
 
     override func rightMouseDown(with event: NSEvent) {
+        guard !isHeld else { return }
+        Self.clickTimer?.invalidate()
+        Self.clickTimer = nil
+        endPress()
         // The menu runs until it closes, and the line stays down meanwhile.
         GrabView.isShowingMenu = true
         NSMenu.popUpContextMenu(menuProvider(), with: event, for: self)

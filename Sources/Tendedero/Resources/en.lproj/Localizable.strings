@@ -4,12 +4,18 @@
 
 /* AppDelegate */
 "Let Tendedero handle your screenshots?" = "Let Tendedero handle your screenshots?";
+"Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when Tendedero quits." = "Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when Tendedero quits.";
 "Turn on" = "Turn on";
 "Not now" = "Not now";
 "Hide line" = "Hide line";
 "Show line" = "Show line";
 "Take everything down" = "Take everything down";
+"Put back" = "Put back";
+"Screenshots" = "Screenshots";
 "Handle screenshots" = "Handle screenshots";
+"Screenshots hang instantly and skip the Desktop" = "Screenshots hang instantly and skip the Desktop";
+"Copy each screenshot" = "Copy each screenshot";
+"Each new screenshot goes to the clipboard as it hangs" = "Each new screenshot goes to the clipboard as it hangs";
 "Open screenshots folder" = "Open screenshots folder";
 "Sounds" = "Sounds";
 "Open at login" = "Open at login";
@@ -22,8 +28,8 @@
 "%d photos" = "%d photos";
 "Also watch folders" = "Also watch folders";
 "Add Folder…" = "Add Folder…";
-"Stop Watching" = "Stop Watching";
 "Watch" = "Watch";
+"Show “%@” in Finder" = "Show “%@” in Finder";
 "New images saved to this folder will hang on the line." = "New images saved to this folder will hang on the line.";
 "Shortcut" = "Shortcut";
 "Change Shortcut…" = "Change Shortcut…";
@@ -40,16 +46,27 @@
 "When the pointer rests in the menu bar" = "When the pointer rests in the menu bar";
 "When something new hangs" = "When something new hangs";
 "Over full screen apps" = "Over full screen apps";
-"Hang copied images" = "Hang copied images";
+"Hang what you copy" = "Hang what you copy";
+"Hang what you copy too?" = "Hang what you copy too?";
+"Images, text and links you copy can hang on the line as well: text as a note, a link with its site. They stay on this Mac, and nothing is ever kept from a password field. Change it anytime under Hang what you copy in the menu bar." = "Images, text and links you copy can hang on the line as well: text as a note, a link with its site. They stay on this Mac, and nothing is ever kept from a password field. Change it anytime under Hang what you copy in the menu bar.";
+"Images" = "Images";
+"Text" = "Text";
+"Links" = "Links";
 "Images you copy hang on the line too" = "Images you copy hang on the line too";
 "Tendedero, hanging copied images" = "Tendedero, hanging copied images";
+"The line is empty" = "The line is empty";
+"%d on the line" = "%d on the line";
 
 /* GrabArea */
 "Copy" = "Copy";
+"Copy Path" = "Copy Path";
+"Copy Paths" = "Copy Paths";
 "Open" = "Open";
+"Open Link" = "Open Link";
 "Quick Look" = "Quick Look";
 "Markup" = "Markup";
 "Show in Finder" = "Show in Finder";
+"Share…" = "Share…";
 "Save to Desktop" = "Save to Desktop";
 "Discard" = "Discard";
 "Take down" = "Take down";
@@ -63,13 +80,39 @@
 /* PeggedView */
 "Copied" = "Copied";
 
+/* Pinning and holding photos */
+"Pin" = "Pin";
+"Unpin" = "Unpin";
+"Hold" = "Hold";
+"Hang back" = "Hang back";
+"Hang everything back" = "Hang everything back";
+"Actual Size" = "Actual Size";
+
+/* Selecting photos */
+"%d selected" = "%d selected";
+"Shift-click to select photos" = "Shift-click to select photos";
+// Save availability
+"Save to Desktop (inbox or Desktop only)" = "Save to Desktop (inbox or Desktop only)";
+
+/* Open at login, offered on each install and update */
+"Open Tendedero at login?" = "Open Tendedero at login?";
+"Tendedero does not open when you log in, so after a restart the line is gone until you open it again." = "Tendedero does not open when you log in, so after a restart the line is gone until you open it again.";
+
+/* Copied text */
+"Text you copy hangs on the line too" = "Text you copy hangs on the line too";
+"Links you copy hang on the line too" = "Links you copy hang on the line too";
+
+/* Searching the line */
+"Search the line" = "Search the line";
+"%d of %d" = "%d of %d";
+
+/* Zoom on hover */
+"Zoom on hover" = "Zoom on hover";
+
 /* Screenshot location */
-"Screenshots will hang instantly and save to the folder in Screenshot location, without the floating thumbnail. The default folder is temporary; files in a custom folder are kept when taken off the line. Your previous screenshot settings return when Tendedero quits." = "Screenshots will hang instantly and save to the folder in Screenshot location, without the floating thumbnail. The default folder is temporary; files in a custom folder are kept when taken off the line. Your previous screenshot settings return when Tendedero quits.";
-"Screenshots hang instantly and save to the selected folder" = "Screenshots hang instantly and save to the selected folder";
 "Screenshot location" = "Screenshot location";
-"Default temporary folder" = "Default temporary folder";
 "Choose Folder…" = "Choose Folder…";
-"Open selected folder" = "Open selected folder";
-"Screenshots in a custom folder are kept when taken off the line. Choose a folder outside the default temporary folder." = "Screenshots in a custom folder are kept when taken off the line. Choose a folder outside the default temporary folder.";
+"Tendedero’s hidden folder" = "Tendedero’s hidden folder";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Screenshots saved in a folder you choose stay there when you take them off the line.";
 "Could not use the screenshot folder" = "Could not use the screenshot folder";
 "Choose a writable folder and try again." = "Choose a writable folder and try again.";

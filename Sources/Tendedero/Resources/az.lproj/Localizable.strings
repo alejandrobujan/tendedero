@@ -4,12 +4,18 @@
 
 /* AppDelegate */
 "Let Tendedero handle your screenshots?" = "Ekran şəkillərinizi Tendedero idarə etsin?";
+"Screenshots will hang on the line the instant you take them, without the floating thumbnail, and will not pile up on your Desktop. Drag one to a folder to keep it, or discard it with the cross. You can turn this off from the menu bar, and your settings come back when Tendedero quits." = "Ekran şəkilləri üzən miniatür olmadan, çəkdiyiniz an ipdən asılacaq və İş masanızda yığılıb qalmayacaq. Saxlamaq istədiyinizi qovluğa sürükləyin, istəmədiyinizi çarpazla atın. Bunu menyu panelindən söndürə bilərsiniz, Tendedero bağlananda isə ayarlarınız əvvəlki halına qayıdır.";
 "Turn on" = "Aktiv et";
 "Not now" = "İndi yox";
 "Hide line" = "İpi gizlət";
 "Show line" = "İpi göstər";
 "Take everything down" = "Hamısını ipdən yığ";
+"Put back" = "İpə geri as";
+"Screenshots" = "Ekran şəkilləri";
 "Handle screenshots" = "Ekran şəkillərini idarə et";
+"Screenshots hang instantly and skip the Desktop" = "Ekran şəkilləri dərhal asılır və İş masasına düşmür";
+"Copy each screenshot" = "Hər ekran şəklini kopyala";
+"Each new screenshot goes to the clipboard as it hangs" = "Hər yeni ekran şəkli asılarkən mübadilə buferinə kopyalanır";
 "Open screenshots folder" = "Ekran şəkilləri qovluğunu aç";
 "Sounds" = "Səslər";
 "Open at login" = "Sistemə girişdə aç";
@@ -22,8 +28,8 @@
 "%d photos" = "%d şəkil";
 "Also watch folders" = "Qovluqları da izlə";
 "Add Folder…" = "Qovluq əlavə et…";
-"Stop Watching" = "İzləməyi dayandır";
 "Watch" = "İzlə";
+"Show “%@” in Finder" = "“%@” qovluğunu Finder-də göstər";
 "New images saved to this folder will hang on the line." = "Bu qovluğa saxlanan yeni şəkillər ipdən asılacaq.";
 "Shortcut" = "Qısayol";
 "Change Shortcut…" = "Qısayolu dəyiş…";
@@ -40,16 +46,27 @@
 "When the pointer rests in the menu bar" = "Göstərici menyu panelində dayananda";
 "When something new hangs" = "Yeni bir şey asılanda";
 "Over full screen apps" = "Tam ekran proqramların üzərində";
-"Hang copied images" = "Kopyalanmış şəkilləri as";
+"Hang what you copy" = "Kopyaladıqlarını as";
+"Hang what you copy too?" = "Kopyaladıqlarını da as?";
+"Images, text and links you copy can hang on the line as well: text as a note, a link with its site. They stay on this Mac, and nothing is ever kept from a password field. Change it anytime under Hang what you copy in the menu bar." = "Kopyaladığınız şəkillər, mətnlər və keçidlər də ipdən asıla bilər: mətn qeyd kimi, keçid öz saytı ilə. Hamısı bu Mac-də qalır və parol sahəsindən heç nə saxlanmır. Menyu panelindəki Kopyaladıqlarını as bölməsindən istədiyiniz vaxt dəyişə bilərsiniz.";
+"Images" = "Şəkillər";
+"Text" = "Mətn";
+"Links" = "Keçidlər";
 "Images you copy hang on the line too" = "Kopyaladığınız şəkillər də ipdən asılır";
 "Tendedero, hanging copied images" = "Tendedero, kopyalanmış şəkilləri asır";
+"The line is empty" = "İp boşdur";
+"%d on the line" = "İpdə %d ədəd";
 
 /* GrabArea */
 "Copy" = "Kopyala";
+"Copy Path" = "Yolu kopyala";
+"Copy Paths" = "Yolları kopyala";
 "Open" = "Aç";
+"Open Link" = "Keçidi aç";
 "Quick Look" = "Tez baxış";
 "Markup" = "İşarələmə";
 "Show in Finder" = "Finder-də göstər";
+"Share…" = "Paylaş…";
 "Save to Desktop" = "İş masasında saxla";
 "Discard" = "At";
 "Take down" = "İpdən götür";
@@ -63,13 +80,39 @@
 /* PeggedView */
 "Copied" = "Kopyalandı";
 
+/* Pinning and holding photos */
+"Pin" = "Bərkit";
+"Unpin" = "Bərkitməni götür";
+"Hold" = "Əldə saxla";
+"Hang back" = "İpə qaytar";
+"Hang everything back" = "Hamısını ipə qaytar";
+"Actual Size" = "Həqiqi ölçü";
+
+/* Selecting photos */
+"%d selected" = "%d foto seçilib";
+"Shift-click to select photos" = "Fotoları seçmək üçün Shift düyməsini basılı saxlayıb klikləyin";
+// Save availability
+"Save to Desktop (inbox or Desktop only)" = "İş masasına saxla (yalnız Tendedero qovluğu və ya iş masası)";
+
+/* Open at login, offered on each install and update */
+"Open Tendedero at login?" = "Tendedero sistemə girişdə açılsın?";
+"Tendedero does not open when you log in, so after a restart the line is gone until you open it again." = "Tendedero sistemə girəndə açılmır, ona görə də yenidən başladandan sonra siz onu yenidən açana qədər ip görünmür.";
+
+/* Copied text */
+"Text you copy hangs on the line too" = "Kopyaladığınız mətn də ipdən asılır";
+"Links you copy hang on the line too" = "Kopyaladığınız keçidlər də ipdən asılır";
+
+/* Searching the line */
+"Search the line" = "İpdə axtar";
+"%d of %d" = "%d / %d";
+
+/* Zoom on hover */
+"Zoom on hover" = "Üzərinə gəldikdə böyüt";
+
 /* Screenshot location */
-"Screenshots will hang instantly and save to the folder in Screenshot location, without the floating thumbnail. The default folder is temporary; files in a custom folder are kept when taken off the line. Your previous screenshot settings return when Tendedero quits." = "Ekran görüntüləri üzən kiçik şəkil olmadan dərhal asılır və Ekran görüntülərinin yeri bölməsində seçilən qovluğa saxlanılır. Standart qovluq müvəqqətidir; xüsusi qovluqdakı fayllar ipdən endiriləndə saxlanılır. Tendedero bağlandıqda əvvəlki ekran görüntüsü ayarlarınız bərpa olunur.";
-"Screenshots hang instantly and save to the selected folder" = "Ekran görüntüləri dərhal asılır və seçilən qovluğa saxlanılır";
-"Screenshot location" = "Ekran görüntülərinin yeri";
-"Default temporary folder" = "Standart müvəqqəti qovluq";
-"Choose Folder…" = "Qovluq Seç…";
-"Open selected folder" = "Seçilən qovluğu aç";
-"Screenshots in a custom folder are kept when taken off the line. Choose a folder outside the default temporary folder." = "Xüsusi qovluqdakı ekran görüntüləri ipdən endiriləndə saxlanılır. Standart müvəqqəti qovluqdan kənarda bir qovluq seçin.";
-"Could not use the screenshot folder" = "Ekran görüntüsü qovluğundan istifadə etmək mümkün olmadı";
-"Choose a writable folder and try again." = "Yazıla bilən qovluq seçib yenidən cəhd edin.";
+"Screenshot location" = "Ekran şəkillərinin yeri";
+"Choose Folder…" = "Qovluq seç…";
+"Tendedero’s hidden folder" = "Tendedero-nun gizli qovluğu";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Seçdiyiniz qovluqda saxlanan ekran şəkilləri ipdən götürdükdə orada qalır.";
+"Could not use the screenshot folder" = "Ekran şəkilləri qovluğundan istifadə etmək mümkün olmadı";
+"Choose a writable folder and try again." = "Yazıla bilən bir qovluq seçin və yenidən cəhd edin.";
