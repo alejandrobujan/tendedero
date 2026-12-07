@@ -23,8 +23,17 @@ struct Pegged: Identifiable, Equatable {
     /// Hung from another app with Hang on Tendedero, rather than pinned
     /// from the photos that came and went. Always pinned.
     var byHand = false
+    /// When the file was last written, as the card shows it. A newer date
+    /// means it was edited in another app and the card is out of date.
+    var modified: Date?
     /// A screen recording rather than a screenshot.
     var isRecording: Bool { Tendedero.isRecording(url) }
+
+    init(url: URL, thumb: NSImage) {
+        self.url = url
+        self.thumb = thumb
+        modified = Note.modificationDate(url)
+    }
 
     static func == (a: Pegged, b: Pegged) -> Bool {
         a.id == b.id && a.falling == b.falling && a.flying == b.flying && a.kept == b.kept && a.byHand == b.byHand && a.held == b.held && a.thumb === b.thumb
@@ -48,7 +57,7 @@ final class Line: ObservableObject {
             guard revealed != oldValue else { return }
             gustWork?.cancel()
             gustWork = nil
-            if revealed { scheduleGust(); refreshNotes() }
+            if revealed { scheduleGust(); refreshEdited() }
         }
     }
 
@@ -479,8 +488,7 @@ final class Line: ObservableObject {
     func isInInbox(_ id: UUID) -> Bool {
         guard let item = items.first(where: { $0.id == id }) else { return false }
         // Copied text and links are Tendedero's own files too.
-        return item.url.standardizedFileURL.path.hasPrefix(Inbox.folder.standardizedFileURL.path + "/")
-            || NoteFolder.contains(item.url)
+        return Inbox.isTemporaryFile(item.url) || NoteFolder.contains(item.url)
     }
 
     func isOnDesktop(_ id: UUID) -> Bool {
@@ -633,6 +641,7 @@ final class Line: ObservableObject {
         guard let i = items.firstIndex(where: { $0.url == url && !$0.falling }),
               let thumb = makeThumbnail(url) else { return }
         items[i].thumb = thumb
+        items[i].modified = Note.modificationDate(url)
         indexForSearch()
     }
 
@@ -643,12 +652,17 @@ final class Line: ObservableObject {
         QuickLook.shared.show(live.map(\.url), at: index)
     }
 
-    /// A note edited in another app shows its new words, on the line and
-    /// held in front of you.
-    func refreshNotes() {
-        for item in items where !item.falling && isText(item.url) {
-            guard let cached = Note.peek(item.url),
-                  let modified = Note.modificationDate(item.url), modified != cached.modified else { continue }
+    /// A file edited in another app shows the new version, on the line and
+    /// held in front of you: a note its new words, a screenshot saved over
+    /// in Preview its new picture.
+    func refreshEdited() {
+        for item in items where !item.falling {
+            guard let modified = Note.modificationDate(item.url) else { continue }
+            if isText(item.url) {
+                guard let cached = Note.peek(item.url), modified != cached.modified else { continue }
+            } else {
+                guard modified != item.modified else { continue }
+            }
             reloadThumbnail(for: item.url)
             Held.reload(item.url)
         }

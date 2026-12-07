@@ -108,3 +108,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Zoom on hover";
+
+/* Screenshot location */
+"Screenshot location" = "Screenshot location";
+"Choose Folder…" = "Choose Folder…";
+"Tendedero’s hidden folder" = "Tendedero’s hidden folder";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Screenshots saved in a folder you choose stay there when you take them off the line.";
+"Could not use the screenshot folder" = "Could not use the screenshot folder";
+"Choose a writable folder and try again." = "Choose a writable folder and try again.";
