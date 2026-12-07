@@ -3,7 +3,8 @@ import Carbon
 
 /// Hangs images copied to the clipboard, like a screenshot taken with Control
 /// held or an image copied in Preview. Each one is saved as a PNG in
-/// Tendedero's own folder, so on the line it behaves like any screenshot.
+/// Tendedero's hidden folder, so on the line it behaves like any screenshot.
+/// Never in a folder you chose for screenshots: what you copy can be private.
 ///
 /// Off until the user turns it on. The pasteboard has no change notification,
 /// so its change count is checked twice a second; what was copied is only read
@@ -193,14 +194,14 @@ final class ClipboardWatcher {
     private func save(_ png: Data) {
         if let last, last.png == png, FileManager.default.fileExists(atPath: last.url.path) { return }
         let fm = FileManager.default
-        var url = Inbox.folder.appendingPathComponent("Clipboard \(Self.stamp()).png")
+        var url = Inbox.privateFolder.appendingPathComponent("Clipboard \(Self.stamp()).png")
         var n = 2
         while fm.fileExists(atPath: url.path) {
-            url = Inbox.folder.appendingPathComponent("Clipboard \(Self.stamp()) \(n).png")
+            url = Inbox.privateFolder.appendingPathComponent("Clipboard \(Self.stamp()) \(n).png")
             n += 1
         }
         do {
-            try fm.createDirectory(at: Inbox.folder, withIntermediateDirectories: true)
+            try fm.createDirectory(at: Inbox.privateFolder, withIntermediateDirectories: true)
             try png.write(to: url, options: .atomic)
             // What people copy can be private: only they can read it.
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)

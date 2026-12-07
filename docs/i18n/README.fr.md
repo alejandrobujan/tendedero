@@ -202,7 +202,7 @@ Les traductions se trouvent dans `Sources/Tendedero/Resources`, un dossier
 ---
 
 <sub>
-1. Au premier lancement, Tendedero propose de gérer vos captures d’écran. Si vous acceptez, il désactive la vignette flottante et enregistre les nouvelles captures dans son propre dossier, deux réglages que l’on trouve aussi dans Options de Cmd+Maj+5. Vos réglages précédents sont conservés et rétablis quand vous quittez Tendedero ou désactivez l’option depuis la barre des menus. Tendedero se masque automatiquement quand une app est en plein écran.
+1. Au premier lancement, Tendedero propose de gérer vos captures d’écran. Si vous acceptez, il désactive la vignette flottante et enregistre les nouvelles captures dans Images › Tendedero, ou dans le dossier que vous choisissez sous Emplacement des captures dans la barre des menus, deux réglages que l’on trouve aussi dans Options de Cmd+Maj+5. Vos réglages précédents sont conservés et rétablis quand vous quittez Tendedero ou désactivez l’option depuis la barre des menus. Tendedero se masque automatiquement quand une app est en plein écran.
 </sub>
 
 <br>

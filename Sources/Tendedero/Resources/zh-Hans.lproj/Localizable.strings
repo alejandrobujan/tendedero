@@ -106,3 +106,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "悬停时放大";
+
+/* Screenshot location */
+"Screenshot location" = "截图位置";
+"Choose Folder…" = "选取文件夹…";
+"Tendedero’s hidden folder" = "Tendedero 的隐藏文件夹";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "保存在你所选文件夹中的截图，从晾衣绳上取下后仍会留在那里。";
+"Could not use the screenshot folder" = "无法使用截图文件夹";
+"Choose a writable folder and try again." = "请选取一个可写入的文件夹，然后重试。";

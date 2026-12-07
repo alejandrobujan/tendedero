@@ -9,8 +9,9 @@ final class ScreenshotWatcher {
     /// extended attribute. In a dedicated folder, any image counts.
     private let onlyTaggedScreenshots: Bool
     /// Screen recordings carry no tag, so they are only picked up in
-    /// Tendedero's own folder, where nothing else is saved.
+    /// the selected capture folder, including a custom destination.
     private let acceptsRecordings: Bool
+    /// The names in the folder at the last listing.
     private var known: Set<String>?
     private var source: DispatchSourceFileSystemObject?
     private var pending: DispatchWorkItem?
@@ -20,6 +21,11 @@ final class ScreenshotWatcher {
     private var listing = false
     /// A capture landed while that listing was in flight.
     private var missed = false
+    /// When the last listing ended and how long it took. A folder that
+    /// changes all the time, like one iCloud or a browser keeps writing to,
+    /// is listed at most a tenth of the time.
+    private var listedAt = Date.distantPast
+    private var listingCost: TimeInterval = 0
     /// `stop()` arrived while one of the two was still pending.
     private var stopped = false
     private let onNew: (URL) -> Void
@@ -124,47 +130,65 @@ final class ScreenshotWatcher {
 
     private func scheduleScan() {
         pending?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.refresh() }
+        let work = DispatchWorkItem { [weak self] in self?.refreshWhenDue() }
         pending = work
         // macOS writes a hidden temp file and renames it; give it a moment.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
     }
 
-    /// Reads the folder off the main thread. Sorting by creation date and
-    /// reading it back costs one filesystem call per file, and this folder can
-    /// be the Desktop, so none of it belongs on the main thread.
+    /// After a slow listing, the next one waits nine times as long. Checked
+    /// when it is due rather than when the change came in, which may have been
+    /// while the previous listing was still running.
+    private func refreshWhenDue() {
+        let wait = listedAt.addingTimeInterval(listingCost * 9).timeIntervalSinceNow
+        guard wait > 0 else { return refresh() }
+        let work = DispatchWorkItem { [weak self] in self?.refreshWhenDue() }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: work)
+    }
+
+    /// Reads the folder off the main thread, because it can be the Desktop
+    /// or a folder with thousands of files. Every change, even a hidden temp
+    /// file coming and going, lists it again, so a listing is only the names;
+    /// what each file is, and when it was made, is asked of the new ones alone.
     private func refresh() {
         guard !listing else {
             missed = true
             return
         }
         listing = true
+        let previous = known
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
-            let files = self.listFolder()
-            let settled = files.filter { self.creationDate($0) < self.launchDate }
-            let candidates = files.filter { self.isCandidate($0) }
-            DispatchQueue.main.async { self.adopt(files, settled, candidates) }
+            let began = Date()
+            let names = self.listNames()
+            // The first listing adopts everything that was already there when
+            // the app launched. Later ones compare against the previous one.
+            let base = previous ?? Set(names.filter { self.creationDate(self.url($0)) < self.launchDate })
+            let fresh = names.subtracting(base).map(self.url).filter(self.isCandidate)
+                .map { ($0, self.creationDate($0)) }.sorted { $0.1 < $1.1 }.map(\.0)
+            DispatchQueue.main.async {
+                self.adopt(names, fresh, first: previous == nil)
+                // Measured up to here: letting go of the previous listing
+                // costs about as much as making the new one.
+                self.listedAt = Date()
+                self.listingCost = self.listedAt.timeIntervalSince(began)
+                // A change that came in meanwhile waits its turn like any other.
+                if self.missed, !self.stopped {
+                    self.missed = false
+                    self.scheduleScan()
+                }
+            }
         }
     }
 
-    /// Takes a finished listing, reports what is new, then runs the listing
-    /// that was asked for while this one was in flight.
-    private func adopt(_ files: [URL], _ settled: [URL], _ candidates: [URL]) {
+    /// Takes a finished listing and reports what is new.
+    private func adopt(_ names: Set<String>, _ fresh: [URL], first: Bool) {
         listing = false
         guard !stopped else { return }
-        // The first listing adopts everything that was already there when the
-        // app launched. Later ones compare against the previous listing.
-        let first = known == nil
-        let base = known ?? Set(settled.map(\.path))
-        let fresh = candidates.filter { !base.contains($0.path) }
         if !fresh.isEmpty { report(fresh) }
-        known = Set(files.map(\.path))
+        known = names
         if !first { onChange() }
-        if missed {
-            missed = false
-            refresh()
-        }
     }
 
     /// Hangs what is complete and waits for the rest. Screenshots macOS takes
@@ -274,11 +298,13 @@ final class ScreenshotWatcher {
         return offset == size
     }
 
-    private func listFolder() -> [URL] {
-        let urls = (try? FileManager.default.contentsOfDirectory(
-            at: folder, includingPropertiesForKeys: [.creationDateKey], options: [.skipsHiddenFiles])) ?? []
-        return urls.map { ($0, creationDate($0)) }.sorted { $0.1 < $1.1 }.map(\.0)
+    /// Names only, which the file system hands over without opening a file.
+    private func listNames() -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return Set(names.lazy.filter { !$0.hasPrefix(".") })
     }
+
+    private func url(_ name: String) -> URL { folder.appendingPathComponent(name) }
 
     private func creationDate(_ url: URL) -> Date {
         (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast

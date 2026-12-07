@@ -108,3 +108,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Увеличить при наведении";
+
+/* Screenshot location */
+"Screenshot location" = "Папка для скриншотов";
+"Choose Folder…" = "Выбрать папку…";
+"Tendedero’s hidden folder" = "Скрытая папка Tendedero";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Скриншоты, сохранённые в выбранной вами папке, остаются там, когда вы снимаете их с верёвки.";
+"Could not use the screenshot folder" = "Не удалось использовать папку для скриншотов";
+"Choose a writable folder and try again." = "Выберите папку, доступную для записи, и попробуйте снова.";

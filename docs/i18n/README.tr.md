@@ -199,7 +199,7 @@ Buradaki her görsel, simge dahil, `scripts/make-icon.swift` ve
 ---
 
 <sub>
-1. İlk açılışta Tendedero, ekran görüntülerinizi yönetmek isteyip istemediğinizi sorar. Kabul ederseniz kayan küçük resmi kapatır ve yeni görüntüleri kendi klasörüne kaydeder; bunlar Cmd+Shift+5 Seçenekler menüsünde de bulunan iki ayardır. Önceki ayarlarınız kaydedilir ve Tendedero kapandığında ya da seçenek menü çubuğundan kapatıldığında geri yüklenir. Bir uygulama tam ekranda çalışırken Tendedero otomatik olarak gizlenir.
+1. İlk açılışta Tendedero, ekran görüntülerinizi yönetmek isteyip istemediğinizi sorar. Kabul ederseniz kayan küçük resmi kapatır ve yeni görüntüleri Resimler › Tendedero klasörüne ya da menü çubuğundaki Ekran görüntüsü konumu bölümünde seçtiğiniz klasöre kaydeder; bunlar Cmd+Shift+5 Seçenekler menüsünde de bulunan iki ayardır. Önceki ayarlarınız kaydedilir ve Tendedero kapandığında ya da seçenek menü çubuğundan kapatıldığında geri yüklenir. Bir uygulama tam ekranda çalışırken Tendedero otomatik olarak gizlenir.
 </sub>
 
 <br>

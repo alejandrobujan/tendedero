@@ -198,6 +198,9 @@ struct LineView: View {
                         .opacity(card.opacity)
                         .animation(.easeOut(duration: 0.2), value: card.out)
                         .allowsHitTesting(!card.out)
+                        .transformPreference(HitRectsKey.self) { rects in
+                            if card.out { rects[card.item.id] = nil }
+                        }
                         .zIndex(card.pinned ? 1 : 0)
                         // Left out of a search, a photo rises out of sight
                         // instead of falling: it is still on the line.
