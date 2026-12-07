@@ -112,3 +112,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Ampliar al pasar el puntero";
+
+/* Screenshot location */
+"Screenshot location" = "Ubicación de las capturas";
+"Choose Folder…" = "Elegir carpeta…";
+"Tendedero’s hidden folder" = "Carpeta oculta de Tendedero";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Las capturas que se guardan en una carpeta elegida por ti se quedan allí cuando las descuelgas.";
+"Could not use the screenshot folder" = "No se pudo usar la carpeta de capturas";
+"Choose a writable folder and try again." = "Elige una carpeta en la que se pueda escribir e inténtalo de nuevo.";

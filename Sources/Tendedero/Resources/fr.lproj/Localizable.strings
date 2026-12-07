@@ -112,3 +112,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Agrandir au survol";
+
+/* Screenshot location */
+"Screenshot location" = "Emplacement des captures";
+"Choose Folder…" = "Choisir un dossier…";
+"Tendedero’s hidden folder" = "Dossier masqué de Tendedero";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Les captures enregistrées dans un dossier de votre choix y restent quand vous les décrochez.";
+"Could not use the screenshot folder" = "Impossible d’utiliser le dossier des captures";
+"Choose a writable folder and try again." = "Choisissez un dossier accessible en écriture et réessayez.";

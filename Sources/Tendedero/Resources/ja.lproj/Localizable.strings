@@ -112,3 +112,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "ポインタを重ねて拡大";
+
+/* Screenshot location */
+"Screenshot location" = "スクリーンショットの保存先";
+"Choose Folder…" = "フォルダを選択…";
+"Tendedero’s hidden folder" = "Tendederoの隠しフォルダ";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "選んだフォルダに保存したスクリーンショットは、ロープから外してもそこに残ります。";
+"Could not use the screenshot folder" = "スクリーンショットのフォルダを使用できませんでした";
+"Choose a writable folder and try again." = "書き込み可能なフォルダを選んで、もう一度お試しください。";

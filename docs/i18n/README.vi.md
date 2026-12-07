@@ -200,7 +200,7 @@ Chạy `swift scripts/check-strings.swift` để kiểm tra không còn chuỗi 
 ---
 
 <sub>
-1. Trong lần khởi chạy đầu tiên, Tendedero sẽ đề nghị quản lý ảnh chụp màn hình cho bạn. Nếu đồng ý, ứng dụng sẽ tắt hình thu nhỏ nổi và lưu ảnh chụp mới vào thư mục riêng — hai cài đặt này cũng có thể tìm thấy trong mục Tùy chọn (Options) của tổ hợp phím Cmd+Shift+5. Các cài đặt trước đó của bạn được lưu lại và tự động khôi phục khi thoát Tendedero hoặc tắt tùy chọn này từ thanh menu. Tendedero tự động ẩn khi có ứng dụng đang chạy ở chế độ toàn màn hình.
+1. Trong lần khởi chạy đầu tiên, Tendedero sẽ đề nghị quản lý ảnh chụp màn hình cho bạn. Nếu đồng ý, ứng dụng sẽ tắt hình thu nhỏ nổi và lưu ảnh chụp mới vào Hình ảnh › Tendedero, hoặc thư mục bạn chọn trong Vị trí ảnh chụp trên thanh menu — hai cài đặt này cũng có thể tìm thấy trong mục Tùy chọn (Options) của tổ hợp phím Cmd+Shift+5. Các cài đặt trước đó của bạn được lưu lại và tự động khôi phục khi thoát Tendedero hoặc tắt tùy chọn này từ thanh menu. Tendedero tự động ẩn khi có ứng dụng đang chạy ở chế độ toàn màn hình.
 </sub>
 
 <br>

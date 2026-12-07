@@ -202,7 +202,7 @@ idioma. `swift scripts/check-strings.swift` verifica se não falta nenhuma.
 ---
 
 <sub>
-1. Na primeira vez que é aberto, o Tendedero se oferece para cuidar das suas capturas de tela. Se você aceitar, ele desativa a miniatura flutuante e salva as novas capturas na sua própria pasta, dois ajustes que também ficam em Opções no Cmd+Shift+5. Seus ajustes anteriores são guardados e restaurados quando o Tendedero é encerrado ou quando a opção é desativada na barra de menus. O Tendedero se oculta automaticamente quando um app está em tela cheia.
+1. Na primeira vez que é aberto, o Tendedero se oferece para cuidar das suas capturas de tela. Se você aceitar, ele desativa a miniatura flutuante e salva as novas capturas em Imagens › Tendedero, ou na pasta que você escolher em Local das capturas na barra de menus, dois ajustes que também ficam em Opções no Cmd+Shift+5. Seus ajustes anteriores são guardados e restaurados quando o Tendedero é encerrado ou quando a opção é desativada na barra de menus. O Tendedero se oculta automaticamente quando um app está em tela cheia.
 </sub>
 
 <br>

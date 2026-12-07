@@ -27,6 +27,12 @@ final class Held: NSObject {
 
     static var heldIDs: Set<UUID> { Set(open.keys) }
 
+    /// No sharper than the screen it is on can show.
+    private var maxPixels: Int {
+        guard let screen = panel.screen ?? NSScreen.main else { return 2400 }
+        return Int(max(screen.frame.width, screen.frame.height) * screen.backingScaleFactor)
+    }
+
     static func show(_ id: UUID, url: URL, line: Line, onHangBack: @escaping (UUID, CGRect) -> Void) {
         guard open[id] == nil,
               let screen = LinePanel.screenUnderPointer() else { return }
@@ -38,10 +44,16 @@ final class Held: NSObject {
 
     static func hangBack(_ id: UUID) { open[id]?.hangBack() }
 
-    /// A held note whose file was edited shows the new words.
+    /// A held note whose file was edited shows the new words, and a held
+    /// photo the new picture.
     static func reload(_ url: URL) {
-        guard let note = Note.peek(url) else { return }
-        for held in open.values where held.url == url { held.view.show(note) }
+        for held in open.values where held.url == url {
+            if let note = Note.peek(url) {
+                held.view.show(note)
+            } else if !isRecording(url), let image = makeThumbnail(url, maxPixels: held.maxPixels, full: true) {
+                held.view.show(image)
+            }
+        }
     }
 
     static func hangEverythingBack() {
@@ -238,6 +250,11 @@ private final class HeldView: NSVisualEffectView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ image: NSImage) {
+        guard sheet == nil else { return }
+        photo.contents = image
+    }
 
     func show(_ note: Note) {
         guard let host = sheet as? NSHostingView<HeldNote>, let noteScale else { return }

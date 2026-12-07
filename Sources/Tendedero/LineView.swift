@@ -125,6 +125,12 @@ struct LineView: View {
                                  * (bounds.map { cardRight > $0.upperBound } == true ? 0.35 : 1))
                         .animation(.easeOut(duration: 0.2), value: out)
                         .allowsHitTesting(!out)
+                        .transformPreference(HitRectsKey.self) { rects in
+                            if out { rects[item.id] = nil }
+                        }
+                        .transformPreference(PaperHitRectsKey.self) { rects in
+                            if out { rects[item.id] = nil }
+                        }
                         .zIndex(index < pinned ? 1 : 0)
                         // Left out of a search, a photo rises out of sight
                         // instead of falling: it is still on the line.

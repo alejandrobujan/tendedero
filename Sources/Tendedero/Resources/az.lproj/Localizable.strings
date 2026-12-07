@@ -114,3 +114,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Üzərinə gəldikdə böyüt";
+
+/* Screenshot location */
+"Screenshot location" = "Ekran şəkillərinin yeri";
+"Choose Folder…" = "Qovluq seç…";
+"Tendedero’s hidden folder" = "Tendedero-nun gizli qovluğu";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Seçdiyiniz qovluqda saxlanan ekran şəkilləri ipdən götürdükdə orada qalır.";
+"Could not use the screenshot folder" = "Ekran şəkilləri qovluğundan istifadə etmək mümkün olmadı";
+"Choose a writable folder and try again." = "Yazıla bilən bir qovluq seçin və yenidən cəhd edin.";

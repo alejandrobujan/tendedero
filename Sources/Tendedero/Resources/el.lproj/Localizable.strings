@@ -112,3 +112,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Μεγέθυνση κατά την κατάδειξη";
+
+/* Screenshot location */
+"Screenshot location" = "Τοποθεσία στιγμιοτύπων οθόνης";
+"Choose Folder…" = "Επιλογή φακέλου…";
+"Tendedero’s hidden folder" = "Κρυφός φάκελος του Tendedero";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Τα στιγμιότυπα που αποθηκεύονται σε φάκελο της επιλογής σας μένουν εκεί όταν τα κατεβάζετε από το σχοινί.";
+"Could not use the screenshot folder" = "Δεν ήταν δυνατή η χρήση του φακέλου στιγμιοτύπων";
+"Choose a writable folder and try again." = "Επιλέξτε έναν φάκελο με δικαίωμα εγγραφής και δοκιμάστε ξανά.";

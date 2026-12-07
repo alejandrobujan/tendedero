@@ -6,7 +6,12 @@ import UniformTypeIdentifiers
 // Compiled with the production views and model, without AppDelegate or
 // Inbox's screenshot-settings code. All files and preferences are isolated;
 // copying uses a private pasteboard. Nothing watches the user's screenshots.
-enum Inbox { static var folder: URL! }
+enum Inbox {
+    static var folder: URL!
+    static func isTemporaryFile(_ url: URL) -> Bool {
+        url.standardizedFileURL.path.hasPrefix(folder.standardizedFileURL.path + "/")
+    }
+}
 
 struct CheckFailed: Error { let message: String }
 
@@ -348,6 +353,34 @@ struct CheckFailed: Error { let message: String }
         _ = eviction.hang(c, quietly: true)
         try check(eviction.selectedIDs.isEmpty && FileManager.default.fileExists(atPath: a.path), "Capacity eviction clears stale selection without deleting an external file")
         try checkDesktopCopies()
+        try checkEditedElsewhere()
+    }
+
+    /// Preview saves over a file by writing a new one and renaming it into
+    /// place. The card on the line has to show the new picture.
+    func checkEditedElsewhere() throws {
+        let fm = FileManager.default
+        let original = try png("Edited.png")
+        let line = self.line()
+        let id = line.hang(original, quietly: true)!
+        let before = line.items.first { $0.id == id }!.thumb
+        line.refreshEdited()
+        try check(line.items.first { $0.id == id }!.thumb === before, "An untouched photo keeps its card")
+        let context = CGContext(data: nil, width: 140, height: 240, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 140, height: 240))
+        let temporary = root.appendingPathComponent(".Edited.png.sb-temp")
+        let output = CGImageDestinationCreateWithURL(temporary as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(output, context.makeImage()!, nil)
+        guard CGImageDestinationFinalize(output) else { throw CheckFailed(message: "Could not write fixture") }
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(5)], ofItemAtPath: temporary.path)
+        _ = try fm.replaceItemAt(original, withItemAt: temporary)
+        line.refreshEdited()
+        let after = line.items.first { $0.id == id }!.thumb
+        try check(after !== before && after.size.height > after.size.width, "A photo saved over in another app shows the new picture")
+        line.refreshEdited()
+        try check(line.items.first { $0.id == id }!.thumb === after, "A photo is read again only once per edit")
     }
 
     func checkDesktopCopies() throws {
@@ -891,8 +924,14 @@ struct CheckFailed: Error { let message: String }
         for i in 0..<9 {
             let id = line.hang(try png("Reattach-\(i).png"), quietly: true)!
             if i < 6 { line.pin(id, quietly: true) }
+            line.setName("Annotation \(i)", for: id)
         }
         show(line)
+        // Only cards on screen take clicks; those scrolled out of view have no
+        // hit region, before or after.
+        let onScreen = line.hitRects.count
+        try check(Set(line.paperHitRects.keys) == Set(line.hitRects.keys),
+                  "Clipped cards and their annotations do not intercept clicks")
         let content = window.contentView!
         window.contentView = NSView()
         let replacement = LinePanel(content: content)
@@ -901,7 +940,10 @@ struct CheckFailed: Error { let message: String }
         pump(0.3)
         try check(line.items.count == 9 && line.pinnedLead == 6,
                   "Reattaching a scrolling line preserves all photos and pins without crashing")
-        try check(line.hitRects.count == 9, "Cards regain hit regions after the window width is restored")
+        try check(onScreen > 0 && onScreen < 9 && line.hitRects.count == onScreen,
+                  "Cards on screen regain hit regions after the window width is restored")
+        try check(Set(line.paperHitRects.keys) == Set(line.hitRects.keys),
+                  "Only on-screen annotations regain hit regions after reattachment")
         replacement.orderOut(nil)
     }
 

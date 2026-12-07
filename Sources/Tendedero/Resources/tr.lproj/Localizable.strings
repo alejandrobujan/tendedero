@@ -112,3 +112,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Üzerine gelince büyüt";
+
+/* Screenshot location */
+"Screenshot location" = "Ekran görüntüsü konumu";
+"Choose Folder…" = "Klasör Seç…";
+"Tendedero’s hidden folder" = "Tendedero’nun gizli klasörü";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "Seçtiğiniz bir klasöre kaydedilen ekran görüntüleri ipten indirdiğinizde orada kalır.";
+"Could not use the screenshot folder" = "Ekran görüntüsü klasörü kullanılamadı";
+"Choose a writable folder and try again." = "Yazılabilir bir klasör seçip yeniden deneyin.";

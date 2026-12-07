@@ -205,7 +205,7 @@ Le traduzioni si trovano in `Sources/Tendedero/Resources`, con una cartella
 ---
 
 <sub>
-1. Al primo avvio, Tendedero si offre di gestire i tuoi screenshot. Se accetti, disattiva la miniatura fluttuante e salva i nuovi screenshot in una cartella tutta sua: due impostazioni che trovi anche in Opzioni di Cmd+Maiusc+5. Le impostazioni precedenti vengono salvate e ripristinate quando esci da Tendedero o disattivi l’opzione dalla barra dei menu. Mentre un’app è a tutto schermo, Tendedero si nasconde da sola.
+1. Al primo avvio, Tendedero si offre di gestire i tuoi screenshot. Se accetti, disattiva la miniatura fluttuante e salva i nuovi screenshot in Immagini › Tendedero, o nella cartella che scegli in Posizione degli screenshot nella barra dei menu: due impostazioni che trovi anche in Opzioni di Cmd+Maiusc+5. Le impostazioni precedenti vengono salvate e ripristinate quando esci da Tendedero o disattivi l’opzione dalla barra dei menu. Mentre un’app è a tutto schermo, Tendedero si nasconde da sola.
 </sub>
 
 <br>

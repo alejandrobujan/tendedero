@@ -203,7 +203,7 @@ olmadığını yoxlayır.
 ---
 
 <sub>
-1. İlk açılışda Tendedero ekran şəkillərinizi idarə etməyi təklif edir. Razılaşsanız, üzən miniatürü söndürür və yeni ekran şəkillərini öz qovluğunda saxlayır. Bu iki ayarı Cmd+Shift+5 menyusunda, Options bölməsində də tapa bilərsiniz. Əvvəlki ayarlarınız yadda saxlanılır və Tendedero bağlananda və ya bu seçim menyu panelindən söndürüləndə geri qaytarılır. Proqram tam ekranda olanda Tendedero özü gizlənir.
+1. İlk açılışda Tendedero ekran şəkillərinizi idarə etməyi təklif edir. Razılaşsanız, üzən miniatürü söndürür və yeni ekran şəkillərini Şəkillər › Tendedero qovluğunda və ya menyu panelində Ekran şəkillərinin yeri bölməsində seçdiyiniz qovluqda saxlayır. Bu iki ayarı Cmd+Shift+5 menyusunda, Options bölməsində də tapa bilərsiniz. Əvvəlki ayarlarınız yadda saxlanılır və Tendedero bağlananda və ya bu seçim menyu panelindən söndürüləndə geri qaytarılır. Proqram tam ekranda olanda Tendedero özü gizlənir.
 </sub>
 
 <br>
