@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startWatcher()
         clipboardWatcher = ClipboardWatcher { [weak self] url in self?.hangCapture(url) }
         if ClipboardWatcher.isEnabled { clipboardWatcher.start() }
-        noteWatcher = NoteWatcher { [weak self] in self?.line.refreshNotes() }
+        noteWatcher = NoteWatcher { [weak self] in self?.line.refreshEdited() }
         noteWatcher.start()
 
         registerShortcut()
@@ -184,7 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         watcher?.stop()
         watcher = ScreenshotWatcher(
             onNew: { [weak self] url in self?.hangCapture(url, screenshot: true) },
-            onChange: { [weak self] in self?.line.prune() })
+            onChange: { [weak self] in self?.line.prune(); self?.line.refreshEdited() })
         watcher.start()
         folderWatchers.forEach { $0.stop() }
         folderWatchers = []
@@ -194,7 +194,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let extra = ScreenshotWatcher(
                 folder: folder, anyImage: true,
                 onNew: { [weak self] url in self?.hangCapture(url) },
-                onChange: { [weak self] in self?.line.prune() })
+                onChange: { [weak self] in self?.line.prune(); self?.line.refreshEdited() })
             extra.start()
             folderWatchers.append(extra)
         }

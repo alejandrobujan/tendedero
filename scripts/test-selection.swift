@@ -342,6 +342,34 @@ struct CheckFailed: Error { let message: String }
         _ = eviction.hang(c, quietly: true)
         try check(eviction.selectedIDs.isEmpty && FileManager.default.fileExists(atPath: a.path), "Capacity eviction clears stale selection without deleting an external file")
         try checkDesktopCopies()
+        try checkEditedElsewhere()
+    }
+
+    /// Preview saves over a file by writing a new one and renaming it into
+    /// place. The card on the line has to show the new picture.
+    func checkEditedElsewhere() throws {
+        let fm = FileManager.default
+        let original = try png("Edited.png")
+        let line = self.line()
+        let id = line.hang(original, quietly: true)!
+        let before = line.items.first { $0.id == id }!.thumb
+        line.refreshEdited()
+        try check(line.items.first { $0.id == id }!.thumb === before, "An untouched photo keeps its card")
+        let context = CGContext(data: nil, width: 140, height: 240, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.setFillColor(CGColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 140, height: 240))
+        let temporary = root.appendingPathComponent(".Edited.png.sb-temp")
+        let output = CGImageDestinationCreateWithURL(temporary as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(output, context.makeImage()!, nil)
+        guard CGImageDestinationFinalize(output) else { throw CheckFailed(message: "Could not write fixture") }
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(5)], ofItemAtPath: temporary.path)
+        _ = try fm.replaceItemAt(original, withItemAt: temporary)
+        line.refreshEdited()
+        let after = line.items.first { $0.id == id }!.thumb
+        try check(after !== before && after.size.height > after.size.width, "A photo saved over in another app shows the new picture")
+        line.refreshEdited()
+        try check(line.items.first { $0.id == id }!.thumb === after, "A photo is read again only once per edit")
     }
 
     func checkDesktopCopies() throws {
