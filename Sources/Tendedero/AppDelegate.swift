@@ -499,9 +499,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             line.land(id)
             return
         }
-        CaptureFlight.fly(image: image, from: from, to: to, tilt: CGFloat(item.tilt), on: screen) { [weak self] in
+        CaptureFlight.fly(image: image, from: from, to: to, tilt: CGFloat(item.tilt), on: screen,
+                          destination: { [weak self] in self?.landingFrame(for: id, on: screen) }) { [weak self] in
             self?.line.land(id)
         }
+    }
+
+    private func landingFrame(for id: UUID, on screen: NSScreen) -> CGRect? {
+        guard isPresent, isRevealed, panel.screen == screen,
+              let item = line.items.first(where: { $0.id == id && $0.flying && !$0.falling }) else { return nil }
+        guard let frame = displayedCardFrame(for: item) else { return cardFrame(for: id) }
+        // The flight rotates about the top of its card. Find that anchor
+        // from the center of the already tilted card measured by SwiftUI.
+        let halfHeight = frame.height / 2
+        let angle = CGFloat(item.tilt) * .pi / 180
+        return frame.offsetBy(dx: sin(angle) * halfHeight, dy: (cos(angle) - 1) * halfHeight)
     }
 
     /// A discarded card falls over the whole screen, from where it hangs.
@@ -511,7 +523,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func fall(_ item: Pegged) {
         guard isPresent, isRevealed, !item.flying, !Self.reducesMotion, let screen = panel.screen,
-              let card = cardFrame(for: item.id),
+              let card = displayedCardFrame(for: item) ?? cardFrame(for: item.id),
               let image = item.thumb.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         CaptureFlight.fall(image: image, card: card, tilt: CGFloat(item.tilt), pinned: item.kept, on: screen)
     }
@@ -519,15 +531,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Where a card will hang, in screen coordinates, using the same layout
     /// as the line view.
     private func cardFrame(for id: UUID) -> CGRect? {
-        guard let index = line.items.firstIndex(where: { $0.id == id }) else { return nil }
         let width = panel.frame.width
-        let x = Layout.x(index: index, count: line.items.count, width: width,
-                         visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead)
-        let viewTop = Layout.ropeY(x: x, width: width) - Layout.pinAbove
+        let layout = LineArrangement(line: line, width: width)
+        guard let card = layout.cards.first(where: { $0.item.id == id }), !card.out, card.opacity > 0 else { return nil }
+        let x = card.x
+        let viewTop = layout.ropeY(at: x) - Layout.pinAbove
         let cardTop = viewTop + PeggedView.cardOffsetBelowTop
-        let size = PeggedView.cardSize(for: line.items[index].thumb.size)
+        let size = PeggedView.cardSize(for: card.item.thumb.size)
         return CGRect(x: panel.frame.minX + x - size.width / 2,
                       y: panel.frame.maxY - cardTop - size.height,
+                      width: size.width, height: size.height)
+    }
+
+    /// The card's current center with its unrotated size, even during a bounce.
+    private func displayedCardFrame(for item: Pegged) -> CGRect? {
+        guard let rect = line.hitRects[item.id], !rect.isEmpty,
+              rect.intersects(CGRect(origin: .zero, size: panel.frame.size)) else { return nil }
+        let size = PeggedView.cardSize(for: item.thumb.size)
+        return CGRect(x: panel.frame.minX + rect.midX - size.width / 2,
+                      y: panel.frame.maxY - rect.midY - size.height / 2,
                       width: size.width, height: size.height)
     }
 
