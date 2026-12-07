@@ -5,7 +5,12 @@ import UniformTypeIdentifiers
 // Compiled with the production views and model, without AppDelegate or
 // Inbox's screenshot-settings code. All files and preferences are isolated;
 // copying uses a private pasteboard. Nothing watches the user's screenshots.
-enum Inbox { static var folder: URL! }
+enum Inbox {
+    static var folder: URL!
+    static func isTemporaryFile(_ url: URL) -> Bool {
+        url.standardizedFileURL.path.hasPrefix(folder.standardizedFileURL.path + "/")
+    }
+}
 
 struct CheckFailed: Error { let message: String }
 

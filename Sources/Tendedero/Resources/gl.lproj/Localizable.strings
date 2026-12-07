@@ -106,3 +106,11 @@
 
 /* Zoom on hover */
 "Zoom on hover" = "Ampliar ao pasar o punteiro";
+
+/* Screenshot location */
+"Screenshot location" = "Localización das capturas";
+"Choose Folder…" = "Escoller cartafol…";
+"Tendedero’s hidden folder" = "Cartafol oculto de Tendedero";
+"Screenshots saved in a folder you choose stay there when you take them off the line." = "As capturas que se gardan nun cartafol escollido por ti quedan alí cando as descolgas.";
+"Could not use the screenshot folder" = "Non se puido usar o cartafol de capturas";
+"Choose a writable folder and try again." = "Escolle un cartafol no que se poida escribir e téntao de novo.";

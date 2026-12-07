@@ -488,8 +488,7 @@ final class Line: ObservableObject {
     func isInInbox(_ id: UUID) -> Bool {
         guard let item = items.first(where: { $0.id == id }) else { return false }
         // Copied text and links are Tendedero's own files too.
-        return item.url.standardizedFileURL.path.hasPrefix(Inbox.folder.standardizedFileURL.path + "/")
-            || NoteFolder.contains(item.url)
+        return Inbox.isTemporaryFile(item.url) || NoteFolder.contains(item.url)
     }
 
     func isOnDesktop(_ id: UUID) -> Bool {

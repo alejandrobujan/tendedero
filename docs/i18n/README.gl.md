@@ -201,7 +201,7 @@ por idioma. `swift scripts/check-strings.swift` avisa se falta algunha.
 ---
 
 <sub>
-1. A primeira vez que o abres, Tendedero ofrécese a encargarse das túas capturas. Se aceptas, desactiva a miniatura flotante e garda as capturas novas no seu propio cartafol; son dous axustes que tamén atoparás en Opcións de Cmd+Maiús+5. Os teus axustes anteriores gárdanse e volven ao seu sitio ao pechar Tendedero ou ao desactivar a opción dende a barra de menús. Mentres unha app está a pantalla completa, Tendedero ocúltase só.
+1. A primeira vez que o abres, Tendedero ofrécese a encargarse das túas capturas. Se aceptas, desactiva a miniatura flotante e garda as capturas novas en Imaxes › Tendedero, ou no cartafol que escollas en Localización das capturas, na barra de menús; son dous axustes que tamén atoparás en Opcións de Cmd+Maiús+5. Os teus axustes anteriores gárdanse e volven ao seu sitio ao pechar Tendedero ou ao desactivar a opción dende a barra de menús. Mentres unha app está a pantalla completa, Tendedero ocúltase só.
 </sub>
 
 <br>

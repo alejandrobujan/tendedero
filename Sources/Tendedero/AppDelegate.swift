@@ -77,7 +77,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.placeOnScreen()
         updateCapacity()
 
-        if Inbox.isEnabled { Inbox.apply() }
+        // Before the first-launch offer, which marks the install as used.
+        Inbox.settle()
+        if Inbox.isEnabled {
+            do {
+                try Inbox.apply()
+            } catch {
+                Inbox.restore()
+                Inbox.isEnabled = false
+                DispatchQueue.main.async { [weak self] in self?.showScreenshotFolderError(error) }
+            }
+        }
         restoreSettingsOnTermination()
         startWatcher()
         clipboardWatcher = ClipboardWatcher { [weak self] url in self?.hangCapture(url) }
@@ -239,9 +249,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func setInbox(_ on: Bool) {
+        if on {
+            do {
+                try Inbox.apply()
+            } catch {
+                showScreenshotFolderError(error)
+                return
+            }
+        } else {
+            Inbox.restore()
+        }
         Inbox.isEnabled = on
-        if on { Inbox.apply() } else { Inbox.restore() }
         startWatcher()
+    }
+
+    private func chooseScreenshotFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = Inbox.folder
+        panel.message = L("Screenshots saved in a folder you choose stay there when you take them off the line.")
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        setScreenshotFolder(url)
+    }
+
+    private func setScreenshotFolder(_ url: URL?) {
+        do {
+            try Inbox.selectFolder(url)
+            if Inbox.isEnabled { startWatcher() }
+        } catch {
+            showScreenshotFolderError(error)
+        }
+    }
+
+    private func showScreenshotFolderError(_ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = L("Could not use the screenshot folder")
+        alert.informativeText = L("Choose a writable folder and try again.") + "\n\n" + error.localizedDescription
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     /// Asked once. Changing system settings is the user's call, never ours.
@@ -1135,6 +1184,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         inbox.state = Inbox.isEnabled ? .on : .off
         inbox.toolTip = L("Screenshots hang instantly and skip the Desktop")
         menu.addItem(inbox)
+
+        // Where screenshots are saved. Pictures/Tendedero, the hidden folder
+        // only for whoever already had it, or a folder of your own.
+        let locationItem = NSMenuItem(title: L("Screenshot location"), action: nil, keyEquivalent: "")
+        let locations = NSMenu()
+        let fm = FileManager.default
+        let pictures = fm.displayName(atPath: Inbox.defaultFolder.deletingLastPathComponent().path)
+        let ownItem = ClosureMenuItem("\(pictures) › Tendedero") { [weak self] in
+            self?.setScreenshotFolder(nil)
+        }
+        ownItem.state = Inbox.folder.standardizedFileURL == Inbox.defaultFolder.standardizedFileURL ? .on : .off
+        ownItem.toolTip = Inbox.defaultFolder.path
+        locations.addItem(ownItem)
+        if Inbox.folder.standardizedFileURL == Inbox.privateFolder.standardizedFileURL {
+            let hidden = NSMenuItem(title: L("Tendedero’s hidden folder"), action: nil, keyEquivalent: "")
+            hidden.state = .on
+            hidden.toolTip = Inbox.privateFolder.path
+            locations.addItem(hidden)
+        }
+        if let custom = Inbox.customFolder {
+            let selected = NSMenuItem(title: fm.displayName(atPath: custom.path), action: nil, keyEquivalent: "")
+            selected.state = .on
+            selected.toolTip = custom.path
+            locations.addItem(selected)
+        }
+        locations.addItem(.separator())
+        locations.addItem(ClosureMenuItem(L("Choose Folder…")) { [weak self] in self?.chooseScreenshotFolder() })
+        locationItem.submenu = locations
+        menu.addItem(locationItem)
+
         let copyItem = ClosureMenuItem(L("Copy each screenshot")) {
             AppDelegate.copiesScreenshots.toggle()
         }
