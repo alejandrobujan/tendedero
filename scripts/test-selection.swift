@@ -121,10 +121,13 @@ struct CheckFailed: Error { let message: String }
 
         let menu = try grab(a).menuProvider()
         let titles = menu.items.map(\.title)
+        // b is not selected: its own menu, which takes everything down too.
+        let single = try grab(b).menuProvider().items.map(\.title)
+        try check(single.contains("Take everything down"), "A single photo's menu takes everything down")
         try check(titles.contains("2 selected"), "Selection menu states how many photos it affects")
         try check(["Copy", "Open", "Show in Finder", "Share…", "Pin", "Save to Desktop (inbox or Desktop only)", "Take down"].allSatisfy(titles.contains),
                   "Selection menu exposes the requested batch actions")
-        try check(["Quick Look", "Hold", "Markup", "Move to Trash", "Take down everything to the left"].allSatisfy { !titles.contains($0) },
+        try check(["Quick Look", "Hold", "Markup", "Move to Trash", "Take down everything to the left", "Take everything down"].allSatisfy { !titles.contains($0) },
                   "Single-photo editors and unrelated removal actions are absent from the selection menu")
         try check(menu.items.first { $0.title == "Save to Desktop (inbox or Desktop only)" }?.isEnabled == false, "External originals cannot be moved by Save to Desktop")
         line.clearSelection()

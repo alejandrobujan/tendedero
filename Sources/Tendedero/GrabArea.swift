@@ -121,6 +121,11 @@ struct GrabArea: NSViewRepresentable {
             let right = ClosureMenuItem(L("Take down everything to the right")) { line.takeDown(id, toTheLeft: false) }
             right.isEnabled = !line.neighbours(of: id, toTheLeft: false).isEmpty
             menu.addItem(right)
+            // As in the menu bar, without going up there. Only here, for one
+            // photo: a selection's menu acts on the selection alone.
+            let all = ClosureMenuItem(L("Take everything down")) { line.clear() }
+            all.isEnabled = line.liveCount > 0
+            menu.addItem(all)
             return menu
         }
     }
