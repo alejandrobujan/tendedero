@@ -64,11 +64,20 @@ final class AreaMenuPreview: NSObject, NSMenuDelegate {
         }
     }
 
-    func menuWillOpen(_ menu: NSMenu) { RevealPreview.shared.show(RevealArea.current) }
+    /// Nowhere (shortcut only), which lights up nothing.
+    static let nowhere = NSObject()
+
+    func menuWillOpen(_ menu: NSMenu) { showCurrent() }
 
     func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
-        let box = item?.representedObject as? Box
-        RevealPreview.shared.show(box?.area ?? RevealArea.current, leavingOutNotch: box?.leavingOutNotch)
+        if (item?.representedObject as? NSObject) === Self.nowhere { return RevealPreview.shared.hide() }
+        guard let box = item?.representedObject as? Box else { return showCurrent() }
+        RevealPreview.shared.show(box.area, leavingOutNotch: box.leavingOutNotch)
+    }
+
+    /// The area in use, or nothing when the pointer brings nothing down.
+    private func showCurrent() {
+        if AppDelegate.opensFromMenuBar { RevealPreview.shared.show(RevealArea.current) } else { RevealPreview.shared.hide() }
     }
 
     func menuDidClose(_ menu: NSMenu) { RevealPreview.shared.hide() }

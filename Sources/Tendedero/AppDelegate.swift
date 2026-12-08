@@ -1235,6 +1235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             AreaEditor.leavesOutNotch = RevealArea.leavesOutNotch
             AreaEditor.open(bars: bars, on: screen, spans: start) { spans in
                 RevealArea.current = .custom(spans)
+                AppDelegate.opensFromMenuBar = true
                 RevealPreview.shared.show(RevealArea.current)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { RevealPreview.shared.hide() }
             }
@@ -1407,62 +1408,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let bringDown = NSMenuItem(title: L("Bring the line down"), action: nil, keyEquivalent: "")
         let options = NSMenu()
-        let hover = ClosureMenuItem(L("When the pointer rests in the menu bar")) {
-            AppDelegate.opensFromMenuBar.toggle()
-        }
-        hover.state = Self.opensFromMenuBar ? .on : .off
-        options.addItem(hover)
-
-        // Where in the menu bar, lit up on the bar itself while the menu is open.
-        let areaItem = NSMenuItem(title: L("Area"), action: nil, keyEquivalent: "")
-        let areas = NSMenu()
-        areas.autoenablesItems = false
-        areas.delegate = AreaMenuPreview.shared
-        let current = RevealArea.current
-        for area in RevealArea.fixed {
-            let item = ClosureMenuItem(Self.title(of: area)) { RevealArea.current = area }
-            item.state = area == current ? .on : .off
-            item.representedObject = AreaMenuPreview.Box(area)
-            areas.addItem(item)
-        }
-        // An area of your own.
-        areas.addItem(.separator())
-        let drawn = RevealArea.drawn
-        let customItem = ClosureMenuItem(L("Custom")) { if let drawn { RevealArea.current = drawn } }
-        customItem.state = { if case .custom = current { return .on } else { return .off } }()
-        customItem.isEnabled = drawn != nil
-        if let drawn { customItem.representedObject = AreaMenuPreview.Box(drawn) }
-        areas.addItem(customItem)
-        areas.addItem(ClosureMenuItem(L("Draw Area…")) { [weak self] in self?.drawArea() })
-        // A section of its own, for any area, and only where there is a notch.
-        if NSScreen.screens.contains(where: { Self.notch(of: $0) != nil }) {
-            areas.addItem(.separator())
-            let notchItem = ClosureMenuItem(L("Leave out the notch")) { RevealArea.leavesOutNotch.toggle() }
-            notchItem.state = RevealArea.leavesOutNotch ? .on : .off
-            // Hovered, it shows the area in use without the notch.
-            notchItem.representedObject = AreaMenuPreview.Box(current, leavingOutNotch: true)
-            areas.addItem(notchItem)
-        }
-        areaItem.submenu = areas
-        areaItem.isEnabled = Self.opensFromMenuBar
-        options.addItem(areaItem)
-
-        // How long the pointer rests there, still, first.
-        let delayItem = NSMenuItem(title: L("Delay"), action: nil, keyEquivalent: "")
-        let delays = NSMenu()
-        for (delay, title) in zip(RevealArea.delays, [L("Short wait"), L("Medium wait"), L("Long wait"), L("Very long wait")]) {
-            let item = ClosureMenuItem(title) { RevealArea.delay = delay }
-            item.state = delay == RevealArea.delay ? .on : .off
-            delays.addItem(item)
-        }
-        delayItem.submenu = delays
-        delayItem.isEnabled = Self.opensFromMenuBar
-        options.addItem(delayItem)
+        // When it comes down: something new, then the pointer.
         let peek = ClosureMenuItem(L("When something new hangs")) {
             AppDelegate.peeksAtNew.toggle()
         }
         peek.state = Self.peeksAtNew ? .on : .off
         options.addItem(peek)
+
+        // Resting the pointer: where in the menu bar, lit up on the bar itself
+        // while the menu is open, and how long. Nowhere turns it off.
+        let rests = NSMenuItem(title: L("When the pointer rests in the menu bar"), action: nil, keyEquivalent: "")
+        rests.state = Self.opensFromMenuBar ? .on : .off
+        let pointer = NSMenu()
+        pointer.autoenablesItems = false
+        pointer.delegate = AreaMenuPreview.shared
+        let current = RevealArea.current
+        let on = Self.opensFromMenuBar
+        pointer.addItem(.sectionHeader(title: L("Area")))
+        for area in RevealArea.fixed {
+            let item = ClosureMenuItem(Self.title(of: area)) {
+                RevealArea.current = area
+                AppDelegate.opensFromMenuBar = true
+            }
+            item.state = on && area == current ? .on : .off
+            item.representedObject = AreaMenuPreview.Box(area)
+            pointer.addItem(item)
+        }
+        let nowhere = ClosureMenuItem(L("Nowhere (shortcut only)")) { AppDelegate.opensFromMenuBar = false }
+        nowhere.state = on ? .off : .on
+        nowhere.representedObject = AreaMenuPreview.nowhere
+        pointer.addItem(nowhere)
+        // An area of your own, a section apart.
+        pointer.addItem(.separator())
+        let drawn = RevealArea.drawn
+        let customItem = ClosureMenuItem(L("Custom")) {
+            if let drawn { RevealArea.current = drawn }
+            AppDelegate.opensFromMenuBar = true
+        }
+        customItem.state = { if on, case .custom = current { return .on } else { return .off } }()
+        customItem.isEnabled = drawn != nil
+        if let drawn { customItem.representedObject = AreaMenuPreview.Box(drawn) }
+        pointer.addItem(customItem)
+        pointer.addItem(ClosureMenuItem(L("Draw Area…")) { [weak self] in self?.drawArea() })
+        // For any area, and only where there is a notch.
+        if NSScreen.screens.contains(where: { Self.notch(of: $0) != nil }) {
+            pointer.addItem(.separator())
+            let notchItem = ClosureMenuItem(L("Leave out the notch")) { RevealArea.leavesOutNotch.toggle() }
+            notchItem.state = RevealArea.leavesOutNotch ? .on : .off
+            notchItem.isEnabled = on
+            // Hovered, it shows the area in use without the notch.
+            notchItem.representedObject = AreaMenuPreview.Box(current, leavingOutNotch: true)
+            pointer.addItem(notchItem)
+        }
+        pointer.addItem(.separator())
+        pointer.addItem(.sectionHeader(title: L("Delay")))
+        for (delay, title) in zip(RevealArea.delays, [L("Short wait"), L("Medium wait"), L("Long wait"), L("Very long wait")]) {
+            let item = ClosureMenuItem(title) { RevealArea.delay = delay }
+            item.state = delay == RevealArea.delay ? .on : .off
+            item.isEnabled = on
+            pointer.addItem(item)
+        }
+        rests.submenu = pointer
+        options.addItem(rests)
+
         // Where it may come down, after when.
         options.addItem(.separator())
         let fullScreen = ClosureMenuItem(L("Over full screen apps")) { [weak self] in
