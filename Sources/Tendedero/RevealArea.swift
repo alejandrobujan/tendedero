@@ -22,7 +22,7 @@ enum RevealArea: Equatable {
     case topRight
     /// Only the Tendedero icon, a small target nobody rests on by accident.
     case icon
-    /// Drawn over the menu bar with Draw Area: one or more stretches, apart
+    /// Drawn over the menu bar with Custom…: one or more stretches, apart
     /// or not.
     case custom([Span])
 
@@ -129,7 +129,7 @@ enum RevealArea: Equatable {
         return CGRect(x: x, y: bar.minY, width: width, height: bar.height)
     }
 
-    /// The area as stretches of the bar, for Draw Area to start from.
+    /// The area as stretches of the bar, for drawing one of your own to start from.
     func spans(bar: CGRect) -> [Span] {
         let corner = Self.cornerWidth / max(bar.width, 1)
         switch self {

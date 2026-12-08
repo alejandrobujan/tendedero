@@ -1218,11 +1218,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .topLeft: return L("Top left corner")
         case .topRight: return L("Top right corner")
         case .icon: return L("Tendedero icon only")
-        case .custom: return L("Custom")
+        case .custom: return L("Custom…")
         }
     }
 
-    /// Draw Area, on the menu bar of the screen in use. Once it is kept, the
+    /// Custom…, an area drawn over the menu bar of the screen in use. Once it is kept, the
     /// drawn area is the one in use.
     private func drawArea() {
         guard let screen = LinePanel.screenUnderPointer() else { return }
@@ -1438,18 +1438,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         nowhere.state = on ? .off : .on
         nowhere.representedObject = AreaMenuPreview.nowhere
         pointer.addItem(nowhere)
-        // An area of your own, a section apart.
-        pointer.addItem(.separator())
+        // An area of your own, drawn over the menu bar, as Keep on line asks
+        // for its own number: ticked while in use, and opened again to change it.
         let drawn = RevealArea.drawn
-        let customItem = ClosureMenuItem(L("Custom")) {
-            if let drawn { RevealArea.current = drawn }
-            AppDelegate.opensFromMenuBar = true
-        }
+        let customItem = ClosureMenuItem(L("Custom…")) { [weak self] in self?.drawArea() }
         customItem.state = { if on, case .custom = current { return .on } else { return .off } }()
-        customItem.isEnabled = drawn != nil
         if let drawn { customItem.representedObject = AreaMenuPreview.Box(drawn) }
         pointer.addItem(customItem)
-        pointer.addItem(ClosureMenuItem(L("Draw Area…")) { [weak self] in self?.drawArea() })
         // For any area, and only where there is a notch.
         if NSScreen.screens.contains(where: { Self.notch(of: $0) != nil }) {
             pointer.addItem(.separator())

@@ -165,7 +165,7 @@ Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 | File | Role |
 |:--|:--|
 | `AppDelegate.swift` | Menu bar, shortcut, revealing and tucking away the line |
-| `RevealArea.swift`, `RevealOverlay.swift` | Where in the menu bar the line comes down from, lit up while you choose, and Draw Area |
+| `RevealArea.swift`, `RevealOverlay.swift` | Where in the menu bar the line comes down from, lit up while you choose, and drawing one of your own |
 | `LinePanel.swift` | The transparent strip along the top of the screen |
 | `LineView.swift` | The line and where each photo hangs |
 | `PeggedView.swift` | One photo or note: glass frame, clip, swing and breeze |

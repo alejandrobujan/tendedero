@@ -2,7 +2,7 @@ import AppKit
 
 /// Shows over the menu bar, on every screen, where resting the pointer brings
 /// the line down: while an Area is highlighted in the menu, and while one is
-/// drawn with Draw Area. It never takes a click.
+/// drawn with Custom…. It never takes a click.
 @MainActor
 final class RevealPreview {
     static let shared = RevealPreview()
@@ -99,7 +99,7 @@ private class AreaView: NSView {
     }
 }
 
-/// Draw Area: like taking a screenshot, every screen is covered and dims, so
+/// Custom…, drawing an area of your own: like taking a screenshot, every screen is covered and dims, so
 /// nothing under it takes a click, not even a menu bar. Each menu bar goes dark
 /// except for the area, made of as many stretches as you like, and can be drawn
 /// on: what is drawn on one shows on all, since the area is the same
