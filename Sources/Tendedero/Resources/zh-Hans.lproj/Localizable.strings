@@ -143,3 +143,6 @@
 "How many photos the line keeps, from 1 to 100." = "晾衣绳保留的照片张数，1 至 100。";
 "OK" = "好";
 "Cancel" = "取消";
+
+/* Only on this desktop */
+"Only on this desktop" = "仅在此桌面";

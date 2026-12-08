@@ -145,3 +145,6 @@
 "How many photos the line keeps, from 1 to 100." = "How many photos the line keeps, from 1 to 100.";
 "OK" = "OK";
 "Cancel" = "Cancel";
+
+/* Only on this desktop */
+"Only on this desktop" = "Only on this desktop";

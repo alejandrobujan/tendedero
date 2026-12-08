@@ -145,3 +145,6 @@
 "How many photos the line keeps, from 1 to 100." = "İpin saxladığı foto sayı, 1-dən 100-ə qədər.";
 "OK" = "OK";
 "Cancel" = "Ləğv et";
+
+/* Only on this desktop */
+"Only on this desktop" = "Yalnız bu iş masasında";

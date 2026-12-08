@@ -143,3 +143,6 @@
 "How many photos the line keeps, from 1 to 100." = "Combien de photos la corde garde, de 1 à 100.";
 "OK" = "OK";
 "Cancel" = "Annuler";
+
+/* Only on this desktop */
+"Only on this desktop" = "Seulement sur ce bureau";

@@ -143,3 +143,6 @@
 "How many photos the line keeps, from 1 to 100." = "Πόσες φωτογραφίες κρατά το σχοινί, από 1 έως 100.";
 "OK" = "OK";
 "Cancel" = "Ακύρωση";
+
+/* Only on this desktop */
+"Only on this desktop" = "Μόνο σε αυτήν την επιφάνεια εργασίας";

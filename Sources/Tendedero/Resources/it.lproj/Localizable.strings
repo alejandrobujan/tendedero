@@ -143,3 +143,6 @@
 "How many photos the line keeps, from 1 to 100." = "Quante foto tiene il filo, da 1 a 100.";
 "OK" = "OK";
 "Cancel" = "Annulla";
+
+/* Only on this desktop */
+"Only on this desktop" = "Solo su questa scrivania";

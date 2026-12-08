@@ -143,3 +143,6 @@
 "How many photos the line keeps, from 1 to 100." = "ロープに残す写真の枚数（1〜100）。";
 "OK" = "OK";
 "Cancel" = "キャンセル";
+
+/* Only on this desktop */
+"Only on this desktop" = "このデスクトップのみ";

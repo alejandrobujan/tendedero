@@ -143,3 +143,6 @@
 "How many photos the line keeps, from 1 to 100." = "빨랫줄에 남길 사진 수(1~100).";
 "OK" = "확인";
 "Cancel" = "취소";
+
+/* Only on this desktop */
+"Only on this desktop" = "이 데스크탑에서만";

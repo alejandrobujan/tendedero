@@ -543,8 +543,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Decides whether the panel is ordered in at all: something to show,
     /// and no full screen app on that screen unless you asked for the line.
     private func refresh() {
-        let blocked = !openedOnPurpose && (panel.screen.map(FullScreen.blocksLine(on:))
-            ?? LinePanel.screenUnderPointer().map(FullScreen.blocksLine(on:)) ?? false)
+        // Opened on purpose, with the shortcut or the menu, it comes down on
+        // any desktop and over full screen apps too.
+        let screen = panel.screen ?? LinePanel.screenUnderPointer()
+        let blocked = !openedOnPurpose
+            && (screen.map { FullScreen.blocksLine(on: $0) || OneDesktop.blocksLine(on: $0) } ?? false)
         if wanted && !blocked {
             present()
         } else {
@@ -804,7 +807,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // An empty line stays up there: only the shortcut and the menu
             // bring it down on purpose.
             if line.liveCount > 0, Self.opensFromMenuBar, let screen = screenUnderPointer,
-               inRevealBand, !menuBarSuppressed, !AreaEditor.isOpen, !FullScreen.blocksLine(on: screen) {
+               inRevealBand, !menuBarSuppressed, !AreaEditor.isOpen, !FullScreen.blocksLine(on: screen),
+               !OneDesktop.blocksLine(on: screen) {
                 // The wait counts only while the pointer rests: moving on
                 // starts it again.
                 if let anchor = hotZoneAnchor, hypot(mouse.x - anchor.x, mouse.y - anchor.y) > RevealArea.stillness {
@@ -1466,6 +1470,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         fullScreen.state = FullScreen.showLineOver ? .on : .off
         options.addItem(fullScreen)
+        // Set on the desktop you are on; the shortcut still works everywhere.
+        let oneDesktop = ClosureMenuItem(L("Only on this desktop")) { [weak self] in
+            if OneDesktop.chosen != nil {
+                OneDesktop.chosen = nil
+            } else if let screen = LinePanel.screenUnderPointer() {
+                OneDesktop.chosen = OneDesktop.current(on: screen)
+            }
+            self?.refresh()
+        }
+        oneDesktop.state = OneDesktop.chosen != nil ? .on : .off
+        options.addItem(oneDesktop)
         bringDown.submenu = options
         menu.addItem(bringDown)
 

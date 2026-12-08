@@ -145,3 +145,6 @@
 "How many photos the line keeps, from 1 to 100." = "Số ảnh dây phơi giữ lại, từ 1 đến 100.";
 "OK" = "OK";
 "Cancel" = "Hủy";
+
+/* Only on this desktop */
+"Only on this desktop" = "Chỉ trên màn hình nền này";

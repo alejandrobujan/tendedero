@@ -145,3 +145,6 @@
 "How many photos the line keeps, from 1 to 100." = "रस्सी पर कितनी फ़ोटो रहें, 1 से 100 तक।";
 "OK" = "ठीक है";
 "Cancel" = "रद्द करें";
+
+/* Only on this desktop */
+"Only on this desktop" = "सिर्फ़ इसी डेस्कटॉप पर";

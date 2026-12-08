@@ -44,9 +44,63 @@ enum FullScreen {
         return (current?["type"] as? Int) == fullScreenSpaceType
     }
 
-    private static func uuidString(for screen: NSScreen) -> String? {
+    static func uuidString(for screen: NSScreen) -> String? {
         guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
               let uuid = CGDisplayCreateUUIDFromDisplayID(number)?.takeRetainedValue() else { return nil }
         return CFUUIDCreateString(nil, uuid) as String?
+    }
+}
+
+/// Only on this desktop, from Bring the line down: the line comes down only
+/// on the desktop it was set on, in that screen. Elsewhere it stays away
+/// unless you ask for it with the shortcut. A desktop is the screen it belongs
+/// to and its uuid, which macOS keeps across restarts; the first desktop of the
+/// main screen has an empty one, and the screen still tells it apart.
+enum OneDesktop {
+    /// The chosen desktop, or nil for every desktop.
+    static var chosen: String? {
+        get { UserDefaults.standard.string(forKey: "onlyDesktop") }
+        set { UserDefaults.standard.set(newValue, forKey: "onlyDesktop") }
+    }
+
+    /// The desktop a screen is showing now.
+    static func current(on screen: NSScreen) -> String? {
+        guard let entry = entry(for: screen),
+              let space = entry["Current Space"] as? [String: Any] else { return nil }
+        return key(entry, space)
+    }
+
+    /// True when the line should keep away from the given screen. A chosen
+    /// desktop that no longer exists lets go, so the line is never left with
+    /// nowhere to come down.
+    static func blocksLine(on screen: NSScreen) -> Bool {
+        guard let chosen else { return false }
+        guard exists(chosen) else {
+            Self.chosen = nil
+            return false
+        }
+        return current(on: screen) != chosen
+    }
+
+    private static func exists(_ wanted: String) -> Bool {
+        guard let displays = CGSCopyManagedDisplaySpaces(CGSMainConnectionID()) as? [[String: Any]],
+              !displays.isEmpty else { return true }
+        return displays.contains { entry in
+            (entry["Spaces"] as? [[String: Any]] ?? []).contains { key(entry, $0) == wanted }
+        }
+    }
+
+    private static func key(_ entry: [String: Any], _ space: [String: Any]) -> String {
+        "\(entry["Display Identifier"] as? String ?? "")|\(space["uuid"] as? String ?? "")"
+    }
+
+    /// With "Displays have separate Spaces" off there is a single entry
+    /// that covers every screen.
+    private static func entry(for screen: NSScreen) -> [String: Any]? {
+        guard let displays = CGSCopyManagedDisplaySpaces(CGSMainConnectionID()) as? [[String: Any]],
+              !displays.isEmpty else { return nil }
+        if displays.count == 1 { return displays.first }
+        let uuid = FullScreen.uuidString(for: screen)
+        return displays.first { ($0["Display Identifier"] as? String) == uuid }
     }
 }

@@ -145,3 +145,6 @@
 "How many photos the line keeps, from 1 to 100." = "Сколько фото держит верёвка, от 1 до 100.";
 "OK" = "OK";
 "Cancel" = "Отменить";
+
+/* Only on this desktop */
+"Only on this desktop" = "Только на этом рабочем столе";

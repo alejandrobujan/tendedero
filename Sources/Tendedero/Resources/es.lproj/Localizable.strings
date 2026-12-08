@@ -143,3 +143,6 @@
 "How many photos the line keeps, from 1 to 100." = "Cuántas fotos guarda la cuerda, de 1 a 100.";
 "OK" = "Aceptar";
 "Cancel" = "Cancelar";
+
+/* Only on this desktop */
+"Only on this desktop" = "Solo en este escritorio";
