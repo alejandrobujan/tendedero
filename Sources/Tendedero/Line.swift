@@ -73,13 +73,14 @@ final class Line: ObservableObject {
     /// the newest.
     @Published var scroll: CGFloat = 0
 
-    /// Keep on line, from the menu bar: how many photos the line keeps, or
-    /// nil for as many as fit across the screen.
-    nonisolated static let keepChoices = [25, 50, 100]
+    /// Keep on line, from the menu bar: how many photos the line keeps, from
+    /// 1 to 100, or nil for as many as fit across the screen. Earlier versions
+    /// offered only 25, 50 and 100, which read the same.
+    nonisolated static let keepRange = 1...100
     nonisolated static var keepOnLine: Int? {
         get {
             let n = UserDefaults.standard.integer(forKey: "keepOnLine")
-            return keepChoices.contains(n) ? n : nil
+            return keepRange.contains(n) ? n : nil
         }
         set { UserDefaults.standard.set(newValue ?? 0, forKey: "keepOnLine") }
     }

@@ -350,6 +350,19 @@ struct CheckFailed: Error { let message: String }
         _ = eviction.hang(c, quietly: true)
         try check(eviction.selectedIDs.isEmpty && FileManager.default.fileExists(atPath: a.path), "Capacity eviction clears stale selection without deleting an external file")
 
+        // Keep on line reads what earlier versions saved the same way: 0 is as
+        // many as fit, and 25, 50 and 100 stay themselves. Any number up to
+        // 100 is a choice now; anything else falls back to as many as fit.
+        let defaults = UserDefaults.standard
+        let saved = defaults.object(forKey: "keepOnLine")
+        var readings: [Int?] = []
+        for stored in [0, 25, 50, 100, 1, 37, 101, -3] {
+            defaults.set(stored, forKey: "keepOnLine")
+            readings.append(Line.keepOnLine)
+        }
+        defaults.set(saved, forKey: "keepOnLine")
+        try check(readings == [nil, 25, 50, 100, 1, 37, nil, nil], "Keep on line reads earlier settings unchanged and any number from 1 to 100")
+
         // A full line lets its oldest screenshot go, but out of the box the
         // file stays in Tendedero's folder.
         let overflow = self.line()

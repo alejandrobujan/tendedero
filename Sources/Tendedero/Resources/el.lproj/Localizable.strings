@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Μετακινήστε το Tendedero στον φάκελο Εφαρμογές και δοκιμάστε ξανά.";
 "Keep on line" = "Διατήρηση στο σχοινί";
 "As many as fit" = "Όσες χωρούν";
-"%d photos" = "%d φωτογραφίες";
 "Also watch folders" = "Παρακολούθηση επιπλέον φακέλων";
 "Add Folder…" = "Προσθήκη φακέλου…";
 "Watch" = "Παρακολούθηση";
@@ -137,3 +136,10 @@
 "When the line is full" = "Όταν το σχοινί γεμίσει";
 "Leave the oldest in its folder" = "Η παλαιότερη μένει στον φάκελό της";
 "Move the oldest to the Trash" = "Μετακίνηση της παλαιότερης στον Κάδο";
+
+/* Keep on line, your own number */
+"%d photos" = "%d φωτογραφίες";
+"Custom…" = "Προσαρμογή…";
+"How many photos the line keeps, from 1 to 100." = "Πόσες φωτογραφίες κρατά το σχοινί, από 1 έως 100.";
+"OK" = "OK";
+"Cancel" = "Ακύρωση";

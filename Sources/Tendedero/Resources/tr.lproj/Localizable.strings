@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Tendedero'yu Uygulamalar klasörüne taşıyın ve tekrar deneyin.";
 "Keep on line" = "İpte tut";
 "As many as fit" = "Sığdığı kadar";
-"%d photos" = "%d fotoğraf";
 "Also watch folders" = "Klasörleri de izle";
 "Add Folder…" = "Klasör ekle…";
 "Watch" = "İzle";
@@ -137,3 +136,10 @@
 "When the line is full" = "İp dolduğunda";
 "Leave the oldest in its folder" = "En eskiyi klasöründe bırak";
 "Move the oldest to the Trash" = "En eskiyi Çöp Kutusu'na taşı";
+
+/* Keep on line, your own number */
+"%d photos" = "%d fotoğraf";
+"Custom…" = "Özel…";
+"How many photos the line keeps, from 1 to 100." = "İpin tutacağı fotoğraf sayısı, 1 ile 100 arası.";
+"OK" = "Tamam";
+"Cancel" = "Vazgeç";

@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Placez Tendedero dans le dossier Applications, puis réessayez.";
 "Keep on line" = "Garder sur la corde";
 "As many as fit" = "Autant qu’il en tient";
-"%d photos" = "%d photos";
 "Also watch folders" = "Surveiller aussi des dossiers";
 "Add Folder…" = "Ajouter un dossier…";
 "Watch" = "Surveiller";
@@ -137,3 +136,10 @@
 "When the line is full" = "Quand la corde est pleine";
 "Leave the oldest in its folder" = "Laisser la plus ancienne dans son dossier";
 "Move the oldest to the Trash" = "Placer la plus ancienne dans la corbeille";
+
+/* Keep on line, your own number */
+"%d photos" = "%d photos";
+"Custom…" = "Personnalisé…";
+"How many photos the line keeps, from 1 to 100." = "Combien de photos la corde garde, de 1 à 100.";
+"OK" = "OK";
+"Cancel" = "Annuler";

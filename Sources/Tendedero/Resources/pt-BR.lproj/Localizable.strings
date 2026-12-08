@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Mova o Tendedero para a pasta Aplicativos e tente novamente.";
 "Keep on line" = "Manter no varal";
 "As many as fit" = "Quantas couberem";
-"%d photos" = "%d fotos";
 "Also watch folders" = "Monitorar também pastas";
 "Add Folder…" = "Adicionar Pasta…";
 "Watch" = "Monitorar";
@@ -137,3 +136,10 @@
 "When the line is full" = "Quando o varal estiver cheio";
 "Leave the oldest in its folder" = "Deixar a mais antiga na sua pasta";
 "Move the oldest to the Trash" = "Mover a mais antiga para o Lixo";
+
+/* Keep on line, your own number */
+"%d photos" = "%d fotos";
+"Custom…" = "Personalizado…";
+"How many photos the line keeps, from 1 to 100." = "Quantas fotos o varal guarda, de 1 a 100.";
+"OK" = "OK";
+"Cancel" = "Cancelar";

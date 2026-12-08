@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Tendederoを「アプリケーション」フォルダに移動してから、もう一度お試しください。";
 "Keep on line" = "ロープに残す数";
 "As many as fit" = "収まるだけ";
-"%d photos" = "%d枚";
 "Also watch folders" = "フォルダも監視";
 "Add Folder…" = "フォルダを追加…";
 "Watch" = "監視";
@@ -137,3 +136,10 @@
 "When the line is full" = "ロープがいっぱいのとき";
 "Leave the oldest in its folder" = "いちばん古いものをフォルダに残す";
 "Move the oldest to the Trash" = "いちばん古いものをゴミ箱に入れる";
+
+/* Keep on line, your own number */
+"%d photos" = "%d枚";
+"Custom…" = "カスタム…";
+"How many photos the line keeps, from 1 to 100." = "ロープに残す写真の枚数（1〜100）。";
+"OK" = "OK";
+"Cancel" = "キャンセル";

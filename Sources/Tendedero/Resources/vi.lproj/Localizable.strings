@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Hãy chuyển Tendedero vào thư mục Ứng dụng rồi thử lại.";
 "Keep on line" = "Giữ trên dây";
 "As many as fit" = "Vừa đủ chiều ngang";
-"%d photos" = "%d ảnh";
 "Also watch folders" = "Theo dõi thêm thư mục";
 "Add Folder…" = "Thêm thư mục…";
 "Watch" = "Theo dõi";
@@ -139,3 +138,10 @@
 "When the line is full" = "Khi dây phơi đã đầy";
 "Leave the oldest in its folder" = "Giữ tấm cũ nhất trong thư mục của nó";
 "Move the oldest to the Trash" = "Chuyển tấm cũ nhất vào Thùng rác";
+
+/* Keep on line, your own number */
+"%d photos" = "%d ảnh";
+"Custom…" = "Tùy chỉnh…";
+"How many photos the line keeps, from 1 to 100." = "Số ảnh dây phơi giữ lại, từ 1 đến 100.";
+"OK" = "OK";
+"Cancel" = "Hủy";

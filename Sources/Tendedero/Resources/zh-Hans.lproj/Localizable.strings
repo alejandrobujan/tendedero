@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "请先把 Tendedero 移到「应用程序」文件夹，再试一次。";
 "Keep on line" = "绳上保留";
 "As many as fit" = "放得下的数量";
-"%d photos" = "%d 张";
 "Also watch folders" = "同时监视文件夹";
 "Add Folder…" = "添加文件夹…";
 "Watch" = "监视";
@@ -137,3 +136,10 @@
 "When the line is full" = "晾衣绳满了时";
 "Leave the oldest in its folder" = "将最早的一张留在其文件夹中";
 "Move the oldest to the Trash" = "将最早的一张移到废纸篓";
+
+/* Keep on line, your own number */
+"%d photos" = "%d 张";
+"Custom…" = "自定…";
+"How many photos the line keeps, from 1 to 100." = "晾衣绳保留的照片张数，1 至 100。";
+"OK" = "好";
+"Cancel" = "取消";

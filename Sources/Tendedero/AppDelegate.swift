@@ -1138,6 +1138,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Keep on line's own number, from 1 to 100: a field with arrows, as in
+    /// any dialog that asks for a number. Starts from the number in use.
+    private func askKeep() {
+        let alert = NSAlert()
+        alert.messageText = L("Keep on line")
+        alert.informativeText = L("How many photos the line keeps, from 1 to 100.")
+        alert.addButton(withTitle: L("OK"))
+        alert.addButton(withTitle: L("Cancel"))
+        if let icon = NSImage(named: "Tendedero") ?? NSApp.applicationIconImage { alert.icon = icon }
+
+        let range = Line.keepRange
+        let formatter = NumberFormatter()
+        formatter.allowsFloats = false
+        formatter.minimum = NSNumber(value: range.lowerBound)
+        formatter.maximum = NSNumber(value: range.upperBound)
+        let field = NSTextField(frame: NSRect(x: 0, y: 2, width: 60, height: 22))
+        field.formatter = formatter
+        field.alignment = .right
+        field.integerValue = Line.keepOnLine ?? 25
+        let stepper = NSStepper(frame: NSRect(x: 64, y: 0, width: 19, height: 26))
+        stepper.minValue = Double(range.lowerBound)
+        stepper.maxValue = Double(range.upperBound)
+        stepper.integerValue = field.integerValue
+        stepper.valueWraps = false
+        // The arrows and the field follow each other.
+        let link = StepperLink(field: field, stepper: stepper)
+        stepper.target = link
+        stepper.action = #selector(StepperLink.stepped)
+        field.delegate = link
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 84, height: 26))
+        box.addSubview(field)
+        box.addSubview(stepper)
+        alert.accessoryView = box
+        alert.window.initialFirstResponder = field
+
+        // In front, so the field takes the keys.
+        NSApp.activate(ignoringOtherApps: true)
+        let answer = alert.runModal()
+        withExtendedLifetime(link) {}
+        guard answer == .alertFirstButtonReturn else { return }
+        setKeep(min(max(field.integerValue, range.lowerBound), range.upperBound))
+    }
+
     private func setKeep(_ n: Int?) {
         guard n != Line.keepOnLine else { return }
         Line.keepOnLine = n
@@ -1157,7 +1200,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let usable = panel.frame.width - 200
         let fits = max(3, min(12, Int(usable / Layout.spacing)))
         line.visibleCount = fits
-        line.maxItems = max(fits, Line.keepOnLine ?? fits)
+        // Fewer than fit is a choice too: five means five.
+        line.maxItems = Line.keepOnLine ?? fits
     }
 
     // MARK: Where the line comes down from
@@ -1430,11 +1474,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let fit = ClosureMenuItem(L("As many as fit")) { [weak self] in self?.setKeep(nil) }
         fit.state = Line.keepOnLine == nil ? .on : .off
         keeps.addItem(fit)
-        for n in Line.keepChoices {
-            let item = ClosureMenuItem(String(format: L("%d photos"), n)) { [weak self] in self?.setKeep(n) }
-            item.state = Line.keepOnLine == n ? .on : .off
-            keeps.addItem(item)
+        // Any number from 1 to 100, typed in a small dialog.
+        // Once the menu has closed, so the dialog opens on its own.
+        let custom = ClosureMenuItem(L("Custom…")) { [weak self] in DispatchQueue.main.async { self?.askKeep() } }
+        custom.state = Line.keepOnLine != nil ? .on : .off
+        // The number in use, greyed out at the right of the item, where a
+        // menu shows an item's keys.
+        if let n = Line.keepOnLine {
+            let style = NSMutableParagraphStyle()
+            style.tabStops = [NSTextTab(textAlignment: .right, location: 190)]
+            let font = NSFont.menuFont(ofSize: 0)
+            let title = NSMutableAttributedString(string: L("Custom…") + "\t",
+                                                  attributes: [.font: font, .paragraphStyle: style])
+            title.append(NSAttributedString(string: String(format: L("%d photos"), n),
+                                            attributes: [.font: font, .paragraphStyle: style,
+                                                         .foregroundColor: NSColor.secondaryLabelColor]))
+            custom.attributedTitle = title
         }
+        keeps.addItem(custom)
         // What happens to the oldest photo once the line is full.
         keeps.addItem(.separator())
         keeps.addItem(.sectionHeader(title: L("When the line is full")))
@@ -1554,3 +1611,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
 }
 
+/// Keeps a number field and its arrows showing the same number.
+final class StepperLink: NSObject, NSTextFieldDelegate {
+    private let field: NSTextField
+    private let stepper: NSStepper
+
+    init(field: NSTextField, stepper: NSStepper) {
+        self.field = field
+        self.stepper = stepper
+    }
+
+    @objc func stepped() { field.integerValue = stepper.integerValue }
+
+    func controlTextDidChange(_ notification: Notification) {
+        stepper.integerValue = field.integerValue
+    }
+}

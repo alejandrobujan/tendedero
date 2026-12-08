@@ -25,7 +25,6 @@
 "Move Tendedero to the Applications folder and try again." = "Переместите Tendedero в папку Приложений и попробуйте ещё раз.";
 "Keep on line" = "Оставлять на верёвке";
 "As many as fit" = "Столько, сколько вместится";
-"%d photos" = "%d фотографий";
 "Also watch folders" = "Также следить в папках";
 "Add Folder…" = "Добавить папку…";
 "Watch" = "Следить";
@@ -139,3 +138,10 @@
 "When the line is full" = "Когда верёвка заполнена";
 "Leave the oldest in its folder" = "Оставлять самый старый в его папке";
 "Move the oldest to the Trash" = "Перемещать самый старый в Корзину";
+
+/* Keep on line, your own number */
+"%d photos" = "%d фотографий";
+"Custom…" = "Своё значение…";
+"How many photos the line keeps, from 1 to 100." = "Сколько фото держит верёвка, от 1 до 100.";
+"OK" = "OK";
+"Cancel" = "Отменить";

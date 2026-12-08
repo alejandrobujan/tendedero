@@ -25,7 +25,6 @@
 "Move Tendedero to the Applications folder and try again." = "Tendedero को Applications फ़ोल्डर में ले जाएँ और फिर से कोशिश करें।";
 "Keep on line" = "रस्सी पर रखें";
 "As many as fit" = "जितने आ सकें";
-"%d photos" = "%d फ़ोटो";
 "Also watch folders" = "फ़ोल्डर पर भी नज़र रखें";
 "Add Folder…" = "फ़ोल्डर जोड़ें…";
 "Watch" = "नज़र रखें";
@@ -139,3 +138,10 @@
 "When the line is full" = "जब रस्सी भर जाए";
 "Leave the oldest in its folder" = "सबसे पुराने को उसके फ़ोल्डर में छोड़ें";
 "Move the oldest to the Trash" = "सबसे पुराने को ट्रैश में ले जाएँ";
+
+/* Keep on line, your own number */
+"%d photos" = "%d फ़ोटो";
+"Custom…" = "कस्टम…";
+"How many photos the line keeps, from 1 to 100." = "रस्सी पर कितनी फ़ोटो रहें, 1 से 100 तक।";
+"OK" = "ठीक है";
+"Cancel" = "रद्द करें";

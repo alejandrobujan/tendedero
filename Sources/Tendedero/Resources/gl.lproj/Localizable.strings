@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Move Tendedero ao cartafol Aplicacións e téntao de novo.";
 "Keep on line" = "Gardar na corda";
 "As many as fit" = "As que caiban";
-"%d photos" = "%d fotos";
 "Also watch folders" = "Vixiar tamén cartafoles";
 "Add Folder…" = "Engadir cartafol…";
 "Watch" = "Vixiar";
@@ -137,3 +136,10 @@
 "When the line is full" = "Cando a corda está chea";
 "Leave the oldest in its folder" = "Deixar a máis antiga no seu cartafol";
 "Move the oldest to the Trash" = "Mover a máis antiga ao Lixo";
+
+/* Keep on line, your own number */
+"%d photos" = "%d fotos";
+"Custom…" = "Personalizado…";
+"How many photos the line keeps, from 1 to 100." = "Cantas fotos garda a corda, de 1 a 100.";
+"OK" = "Aceptar";
+"Cancel" = "Cancelar";

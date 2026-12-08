@@ -25,7 +25,6 @@
 "Move Tendedero to the Applications folder and try again." = "Tendedero-nu Applications (Proqramlar) qovluğuna köçürün və yenidən cəhd edin.";
 "Keep on line" = "İpdə saxla";
 "As many as fit" = "Sığdığı qədər";
-"%d photos" = "%d şəkil";
 "Also watch folders" = "Qovluqları da izlə";
 "Add Folder…" = "Qovluq əlavə et…";
 "Watch" = "İzlə";
@@ -139,3 +138,10 @@
 "When the line is full" = "İp dolduqda";
 "Leave the oldest in its folder" = "Ən köhnəni öz qovluğunda saxla";
 "Move the oldest to the Trash" = "Ən köhnəni Zibil qutusuna köçür";
+
+/* Keep on line, your own number */
+"%d photos" = "%d şəkil";
+"Custom…" = "Fərdi…";
+"How many photos the line keeps, from 1 to 100." = "İpin saxladığı foto sayı, 1-dən 100-ə qədər.";
+"OK" = "OK";
+"Cancel" = "Ləğv et";

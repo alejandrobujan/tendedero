@@ -23,7 +23,6 @@
 "Move Tendedero to the Applications folder and try again." = "Tendedero를 응용 프로그램 폴더로 옮긴 다음 다시 시도하세요.";
 "Keep on line" = "빨랫줄에 남길 개수";
 "As many as fit" = "들어가는 만큼";
-"%d photos" = "사진 %d장";
 "Also watch folders" = "다른 폴더도 지켜보기";
 "Add Folder…" = "폴더 추가…";
 "Watch" = "지켜보기";
@@ -137,3 +136,10 @@
 "When the line is full" = "빨랫줄이 가득 차면";
 "Leave the oldest in its folder" = "가장 오래된 항목을 폴더에 남기기";
 "Move the oldest to the Trash" = "가장 오래된 항목을 휴지통으로 이동";
+
+/* Keep on line, your own number */
+"%d photos" = "사진 %d장";
+"Custom…" = "사용자 설정…";
+"How many photos the line keeps, from 1 to 100." = "빨랫줄에 남길 사진 수(1~100).";
+"OK" = "확인";
+"Cancel" = "취소";
