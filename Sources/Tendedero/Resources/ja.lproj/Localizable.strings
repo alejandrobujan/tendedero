@@ -114,3 +114,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "選んだフォルダに保存したスクリーンショットは、ロープから外してもそこに残ります。";
 "Could not use the screenshot folder" = "スクリーンショットのフォルダを使用できませんでした";
 "Choose a writable folder and try again." = "書き込み可能なフォルダを選んで、もう一度お試しください。";
+
+/* Where the line comes down from */
+"Area" = "領域";
+"Middle of the menu bar" = "メニューバーの中央";
+"Small middle" = "中央（狭く）";
+"Whole menu bar" = "メニューバー全体";
+"Top left corner" = "左上隅";
+"Top right corner" = "右上隅";
+"Tendedero icon only" = "Tendederoアイコンのみ";
+"Custom" = "カスタム";
+"Draw Area…" = "領域を描く…";
+"Leave out the notch" = "ノッチを除く";
+"Delay" = "待ち時間";
+"Short wait" = "短い";
+"Medium wait" = "普通";
+"Long wait" = "長い";
+"Very long wait" = "とても長い";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "バーに沿ってドラッグすると部分を追加します。部分またはその端をドラッグすると変更、クリックしてDeleteキーを押すと削除します。Returnで保存、Escでキャンセル。";

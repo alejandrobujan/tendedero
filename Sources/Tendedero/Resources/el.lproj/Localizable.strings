@@ -114,3 +114,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "Τα στιγμιότυπα που αποθηκεύονται σε φάκελο της επιλογής σας μένουν εκεί όταν τα κατεβάζετε από το σχοινί.";
 "Could not use the screenshot folder" = "Δεν ήταν δυνατή η χρήση του φακέλου στιγμιοτύπων";
 "Choose a writable folder and try again." = "Επιλέξτε έναν φάκελο με δικαίωμα εγγραφής και δοκιμάστε ξανά.";
+
+/* Where the line comes down from */
+"Area" = "Περιοχή";
+"Middle of the menu bar" = "Κέντρο της γραμμής μενού";
+"Small middle" = "Στενό κέντρο";
+"Whole menu bar" = "Όλη η γραμμή μενού";
+"Top left corner" = "Πάνω αριστερή γωνία";
+"Top right corner" = "Πάνω δεξιά γωνία";
+"Tendedero icon only" = "Μόνο το εικονίδιο του Tendedero";
+"Custom" = "Προσαρμοσμένη";
+"Draw Area…" = "Σχεδίαση περιοχής…";
+"Leave out the notch" = "Εξαίρεση της εγκοπής";
+"Delay" = "Καθυστέρηση";
+"Short wait" = "Σύντομη";
+"Medium wait" = "Μέτρια";
+"Long wait" = "Μεγάλη";
+"Very long wait" = "Πολύ μεγάλη";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Σύρετε κατά μήκος της γραμμής για να προσθέσετε ένα τμήμα. Σύρετε ένα τμήμα ή τα άκρα του για να το αλλάξετε· κάντε κλικ σε αυτό και πατήστε Delete για να το αφαιρέσετε. Return για αποθήκευση, Esc για ακύρωση.";

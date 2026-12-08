@@ -65,7 +65,7 @@ Porta il puntatore al centro della barra dei menu e il filo scende. Allontanalo 
 | Clic destro, poi Tieni in mano | Toglila dal filo e tienila davanti a te mentre lavori. Una nota tenuta in mano è testo che puoi selezionare. |
 | Nel Finder, clic destro su un’immagine o un file di testo, poi Appendi in Tendedero | Appendilo al filo, fissato. |
 | Fermare il puntatore su una foto, con Ingrandisci al passaggio attivo | La vedi più grande al centro dello schermo. |
-| Fermare il puntatore al centro della barra dei menu | Fa scendere il filo su quello schermo. |
+| Fermare il puntatore al centro della barra dei menu | Fa scendere il filo su quello schermo. Scegli dove e dopo quanto in Fai scendere il filo, nella barra dei menu. |
 | Fare clic in un punto qualsiasi della barra dei menu | Ritira il filo. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Mostra o nasconde il filo. Si cambia in Scorciatoia, nella barra dei menu. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Cerca sul filo. Si cambia in Scorciatoia, nella barra dei menu. |

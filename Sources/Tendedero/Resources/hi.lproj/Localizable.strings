@@ -116,3 +116,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "आपके चुने हुए फ़ोल्डर में सहेजे गए स्क्रीनशॉट रस्सी से उतारने पर भी वहीं रहते हैं।";
 "Could not use the screenshot folder" = "स्क्रीनशॉट फ़ोल्डर का उपयोग नहीं हो सका";
 "Choose a writable folder and try again." = "लिखने योग्य फ़ोल्डर चुनें और फिर से कोशिश करें।";
+
+/* Where the line comes down from */
+"Area" = "क्षेत्र";
+"Middle of the menu bar" = "मेनू बार का बीच";
+"Small middle" = "पतला बीच";
+"Whole menu bar" = "पूरा मेनू बार";
+"Top left corner" = "ऊपरी बायाँ कोना";
+"Top right corner" = "ऊपरी दायाँ कोना";
+"Tendedero icon only" = "सिर्फ़ Tendedero आइकन";
+"Custom" = "कस्टम";
+"Draw Area…" = "क्षेत्र बनाएँ…";
+"Leave out the notch" = "नॉच को छोड़ दें";
+"Delay" = "देरी";
+"Short wait" = "कम";
+"Medium wait" = "मध्यम";
+"Long wait" = "ज़्यादा";
+"Very long wait" = "बहुत ज़्यादा";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "हिस्सा जोड़ने के लिए बार पर खींचें। बदलने के लिए किसी हिस्से या उसके किनारों को खींचें; हटाने के लिए उस पर क्लिक करके Delete दबाएँ। सेव करने के लिए Return, रद्द करने के लिए Esc।";

@@ -116,3 +116,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "Скриншоты, сохранённые в выбранной вами папке, остаются там, когда вы снимаете их с верёвки.";
 "Could not use the screenshot folder" = "Не удалось использовать папку для скриншотов";
 "Choose a writable folder and try again." = "Выберите папку, доступную для записи, и попробуйте снова.";
+
+/* Where the line comes down from */
+"Area" = "Область";
+"Middle of the menu bar" = "Середина строки меню";
+"Small middle" = "Узкая середина";
+"Whole menu bar" = "Вся строка меню";
+"Top left corner" = "Левый верхний угол";
+"Top right corner" = "Правый верхний угол";
+"Tendedero icon only" = "Только значок Tendedero";
+"Custom" = "Своя";
+"Draw Area…" = "Нарисовать область…";
+"Leave out the notch" = "Не учитывать вырез";
+"Delay" = "Задержка";
+"Short wait" = "Короткая";
+"Medium wait" = "Средняя";
+"Long wait" = "Долгая";
+"Very long wait" = "Очень долгая";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Проведите по строке, чтобы добавить участок. Перетащите участок или его края, чтобы изменить его; щёлкните по нему и нажмите Delete, чтобы удалить. Return — сохранить, Esc — отменить.";

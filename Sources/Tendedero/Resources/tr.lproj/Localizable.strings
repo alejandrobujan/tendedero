@@ -114,3 +114,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "Seçtiğiniz bir klasöre kaydedilen ekran görüntüleri ipten indirdiğinizde orada kalır.";
 "Could not use the screenshot folder" = "Ekran görüntüsü klasörü kullanılamadı";
 "Choose a writable folder and try again." = "Yazılabilir bir klasör seçip yeniden deneyin.";
+
+/* Where the line comes down from */
+"Area" = "Alan";
+"Middle of the menu bar" = "Menü çubuğunun ortası";
+"Small middle" = "Dar orta";
+"Whole menu bar" = "Tüm menü çubuğu";
+"Top left corner" = "Sol üst köşe";
+"Top right corner" = "Sağ üst köşe";
+"Tendedero icon only" = "Yalnızca Tendedero simgesi";
+"Custom" = "Özel";
+"Draw Area…" = "Alan Çiz…";
+"Leave out the notch" = "Çentiği hariç tut";
+"Delay" = "Gecikme";
+"Short wait" = "Kısa";
+"Medium wait" = "Orta";
+"Long wait" = "Uzun";
+"Very long wait" = "Çok uzun";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Bir parça eklemek için çubuk boyunca sürükleyin. Değiştirmek için bir parçayı ya da kenarlarını sürükleyin; kaldırmak için tıklayıp Sil tuşuna basın. Kaydetmek için Return, iptal için Esc.";

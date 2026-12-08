@@ -65,7 +65,7 @@ Posez le pointeur au milieu de la barre des menus et la corde descend. Éloignez
 | Clic droit, puis Garder en main | Décrochez-la et gardez-la devant vous pendant que vous travaillez. Une note gardée en main est du texte que vous pouvez sélectionner. |
 | Dans le Finder, clic droit sur une image ou un fichier texte, puis Accrocher dans Tendedero | Accrochez-le à la corde, épinglé. |
 | Poser le pointeur sur une photo, avec Agrandir au survol activé | L’affiche en plus grand au milieu de l’écran. |
-| Poser le pointeur au milieu de la barre des menus | Fait descendre la corde sur cet écran. |
+| Poser le pointeur au milieu de la barre des menus | Fait descendre la corde sur cet écran. Choisissez où et après combien de temps dans Faire descendre la corde, dans la barre des menus. |
 | Cliquer n’importe où dans la barre des menus | La range. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Affiche ou masque la corde. Modifiable dans Raccourci, dans la barre des menus. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Recherche sur la corde. Modifiable dans Raccourci, dans la barre des menus. |

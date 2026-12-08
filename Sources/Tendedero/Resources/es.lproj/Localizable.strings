@@ -114,3 +114,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "Las capturas que se guardan en una carpeta elegida por ti se quedan allí cuando las descuelgas.";
 "Could not use the screenshot folder" = "No se pudo usar la carpeta de capturas";
 "Choose a writable folder and try again." = "Elige una carpeta en la que se pueda escribir e inténtalo de nuevo.";
+
+/* Where the line comes down from */
+"Area" = "Zona";
+"Middle of the menu bar" = "Centro de la barra de menús";
+"Small middle" = "Centro estrecho";
+"Whole menu bar" = "Toda la barra de menús";
+"Top left corner" = "Esquina superior izquierda";
+"Top right corner" = "Esquina superior derecha";
+"Tendedero icon only" = "Solo el icono de Tendedero";
+"Custom" = "Personalizada";
+"Draw Area…" = "Dibujar zona…";
+"Leave out the notch" = "Excluir el notch";
+"Delay" = "Retardo";
+"Short wait" = "Corto";
+"Medium wait" = "Medio";
+"Long wait" = "Largo";
+"Very long wait" = "Muy largo";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Arrastra por la barra para añadir un trozo. Arrastra un trozo o sus extremos para cambiarlo; haz clic en él y pulsa Suprimir para quitarlo. Intro para guardar, Esc para cancelar.";

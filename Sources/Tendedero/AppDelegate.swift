@@ -39,6 +39,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// A new screenshot shows itself for a moment, then tucks away.
     private var peekUntil = Date.distantPast
     private var hotZoneSince: Date?
+    /// Where the pointer settled in the reveal area. Moving off it starts the
+    /// wait again, so passing through on the way to a tab does not count.
+    private var hotZoneAnchor: NSPoint?
+    /// When the line, while down, last looked for Mission Control.
+    private var missionControlCheckedAt = Date.distantPast
     /// After a click in the menu bar the line stays up there hidden until the
     /// pointer leaves the menu bar, so it does not come back over a menu.
     private var menuBarSuppressed = false
@@ -76,6 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel = LinePanel(content: host)
         panel.placeOnScreen()
         updateCapacity()
+
+        RevealPreview.shared.geometry = { [weak self] area, screen, leavingOutNotch in
+            (Self.menuBarBand(of: screen), self?.revealRects(area, on: screen, leavingOutNotch: leavingOutNotch) ?? [])
+        }
 
         // Before the first-launch offer, which marks the install as used.
         Inbox.settle()
@@ -698,8 +707,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// How long the cursor rests against the top edge before the line comes
     /// down. Short enough to feel instant, long enough that a quick trip to
     /// the menu bar does not trigger it.
-    private static let revealDelay: TimeInterval = 0.25
-
     /// The menu bar strip at the top of a screen. With an auto-hiding menu
     /// bar the visible frame reaches the top, so the system thickness is used.
     static func menuBarBand(of screen: NSScreen) -> NSRect {
@@ -708,13 +715,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return NSRect(x: screen.frame.minX, y: screen.frame.maxY - h, width: screen.frame.width, height: h)
     }
 
-    /// The part of the menu bar that brings the line down: the middle third,
-    /// so the menus on the left and the icons on the right stay easy to reach.
-    static func revealBand(of screen: NSScreen) -> NSRect {
-        let bar = menuBarBand(of: screen)
-        let width = bar.width / 3
-        return NSRect(x: bar.midX - width / 2, y: bar.minY, width: width, height: bar.height)
+    /// Whether Mission Control is open. There is no API for it, but while it
+    /// is, the system's WindowManager covers each screen with a window on
+    /// level 19, which it has at no other time. Owner, level and size need no
+    /// permission to read, unlike window titles. Asked only when the line is
+    /// about to come down and, twice a second, while it is down.
+    static var missionControlIsOpen: Bool {
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return false }
+        return windows.contains { window in
+            guard window[kCGWindowOwnerName as String] as? String == "WindowManager",
+                  window[kCGWindowLayer as String] as? Int == 19,
+                  let bounds = window[kCGWindowBounds as String] as? [String: CGFloat] else { return false }
+            return (bounds["Width"] ?? 0) >= 400 && (bounds["Height"] ?? 0) >= 300
+        }
     }
+
+    /// The camera housing, on screens that have one. Never part of the area.
+    static func notch(of screen: NSScreen) -> NSRect? {
+        guard var left = screen.auxiliaryTopLeftArea, var right = screen.auxiliaryTopRightArea else { return nil }
+        // Given relative to the screen on some systems, in global coordinates on others.
+        if !screen.frame.insetBy(dx: -1, dy: -1).contains(left.origin) {
+            left = left.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY)
+            right = right.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY)
+        }
+        guard right.minX > left.maxX else { return nil }
+        let bar = menuBarBand(of: screen)
+        return NSRect(x: left.maxX, y: bar.minY, width: right.minX - left.maxX, height: bar.height)
+    }
+
+    /// The parts of a screen's menu bar that bring the line down with `area`,
+    /// leaving the notch out as set, or as asked for a preview.
+    func revealRects(_ area: RevealArea, on screen: NSScreen, leavingOutNotch: Bool? = nil) -> [NSRect] {
+        area.rects(bar: Self.menuBarBand(of: screen),
+                   notch: (leavingOutNotch ?? RevealArea.leavesOutNotch) ? Self.notch(of: screen) : nil,
+                   icon: statusItem?.button?.window?.frame)
+    }
+
 
     /// A click anywhere in the top bar of any screen, a menu or an icon, puts the line away.
     private func watchMenuBarClicks() {
@@ -751,7 +788,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let screenUnderPointer = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
         let inMenuBar = screenUnderPointer.map { NSMouseInRect(mouse, Self.menuBarBand(of: $0), false) } ?? false
         if !inMenuBar { menuBarSuppressed = false }
-        let inRevealBand = screenUnderPointer.map { NSMouseInRect(mouse, Self.revealBand(of: $0), false) } ?? false
+        let inRevealBand = screenUnderPointer.map { screen in
+            revealRects(RevealArea.current, on: screen).contains { NSMouseInRect(mouse, $0, false) }
+        } ?? false
 
         guard isRevealed else {
             holdPutBackKey(false)
@@ -765,11 +804,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // An empty line stays up there: only the shortcut and the menu
             // bring it down on purpose.
             if line.liveCount > 0, Self.opensFromMenuBar, let screen = screenUnderPointer,
-               inRevealBand, !menuBarSuppressed, !FullScreen.blocksLine(on: screen) {
+               inRevealBand, !menuBarSuppressed, !AreaEditor.isOpen, !FullScreen.blocksLine(on: screen) {
+                // The wait counts only while the pointer rests: moving on
+                // starts it again.
+                if let anchor = hotZoneAnchor, hypot(mouse.x - anchor.x, mouse.y - anchor.y) > RevealArea.stillness {
+                    hotZoneSince = nil
+                }
+                if hotZoneSince == nil { hotZoneAnchor = mouse }
                 let since = hotZoneSince ?? now
                 hotZoneSince = since
-                if now.timeIntervalSince(since) >= Self.revealDelay {
+                if now.timeIntervalSince(since) >= RevealArea.delay, !Self.missionControlIsOpen {
                     hotZoneSince = nil
+                    hotZoneAnchor = nil
                     if panel.screen != screen {
                         panel.placeOnScreen()
                         updateCapacity()
@@ -781,6 +827,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 hotZoneSince = nil
             }
             return
+        }
+
+        // Mission Control has the top of the screen to itself: its row of
+        // desktops is up there. Opened with the line down, the line goes up.
+        if now.timeIntervalSince(missionControlCheckedAt) >= 0.5 {
+            missionControlCheckedAt = now
+            if Self.missionControlIsOpen {
+                pinned = false
+                setRevealed(false)
+                return
+            }
         }
 
         updateMousePassThrough(mouse)
@@ -1103,6 +1160,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         line.maxItems = max(fits, Line.keepOnLine ?? fits)
     }
 
+    // MARK: Where the line comes down from
+
+    private static func title(of area: RevealArea) -> String {
+        switch area {
+        case .middle: return L("Middle of the menu bar")
+        case .smallMiddle: return L("Small middle")
+        case .whole: return L("Whole menu bar")
+        case .topLeft: return L("Top left corner")
+        case .topRight: return L("Top right corner")
+        case .icon: return L("Tendedero icon only")
+        case .custom: return L("Custom")
+        }
+    }
+
+    /// Draw Area, on the menu bar of the screen in use. Once it is kept, the
+    /// drawn area is the one in use.
+    private func drawArea() {
+        guard let screen = LinePanel.screenUnderPointer() else { return }
+        let bar = Self.menuBarBand(of: screen)
+        // From the drawn area if there is one, else from the area in use.
+        let start = (RevealArea.drawn ?? RevealArea.current).spans(bar: bar)
+        // Once the menu has closed, so the editor takes the keys.
+        DispatchQueue.main.async {
+            let bars = NSScreen.screens.map { AreaEditor.Bar(screen: $0, bar: Self.menuBarBand(of: $0), notch: Self.notch(of: $0)) }
+            AreaEditor.leavesOutNotch = RevealArea.leavesOutNotch
+            AreaEditor.open(bars: bars, on: screen, spans: start) { spans in
+                RevealArea.current = .custom(spans)
+                RevealPreview.shared.show(RevealArea.current)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { RevealPreview.shared.hide() }
+            }
+        }
+    }
+
     // MARK: Menu bar
 
     private func setUpStatusItem() {
@@ -1274,6 +1364,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         hover.state = Self.opensFromMenuBar ? .on : .off
         options.addItem(hover)
+
+        // Where in the menu bar, lit up on the bar itself while the menu is open.
+        let areaItem = NSMenuItem(title: L("Area"), action: nil, keyEquivalent: "")
+        let areas = NSMenu()
+        areas.autoenablesItems = false
+        areas.delegate = AreaMenuPreview.shared
+        let current = RevealArea.current
+        for area in RevealArea.fixed {
+            let item = ClosureMenuItem(Self.title(of: area)) { RevealArea.current = area }
+            item.state = area == current ? .on : .off
+            item.representedObject = AreaMenuPreview.Box(area)
+            areas.addItem(item)
+        }
+        // An area of your own.
+        areas.addItem(.separator())
+        let drawn = RevealArea.drawn
+        let customItem = ClosureMenuItem(L("Custom")) { if let drawn { RevealArea.current = drawn } }
+        customItem.state = { if case .custom = current { return .on } else { return .off } }()
+        customItem.isEnabled = drawn != nil
+        if let drawn { customItem.representedObject = AreaMenuPreview.Box(drawn) }
+        areas.addItem(customItem)
+        areas.addItem(ClosureMenuItem(L("Draw Area…")) { [weak self] in self?.drawArea() })
+        // A section of its own, for any area, and only where there is a notch.
+        if NSScreen.screens.contains(where: { Self.notch(of: $0) != nil }) {
+            areas.addItem(.separator())
+            let notchItem = ClosureMenuItem(L("Leave out the notch")) { RevealArea.leavesOutNotch.toggle() }
+            notchItem.state = RevealArea.leavesOutNotch ? .on : .off
+            // Hovered, it shows the area in use without the notch.
+            notchItem.representedObject = AreaMenuPreview.Box(current, leavingOutNotch: true)
+            areas.addItem(notchItem)
+        }
+        areaItem.submenu = areas
+        areaItem.isEnabled = Self.opensFromMenuBar
+        options.addItem(areaItem)
+
+        // How long the pointer rests there, still, first.
+        let delayItem = NSMenuItem(title: L("Delay"), action: nil, keyEquivalent: "")
+        let delays = NSMenu()
+        for (delay, title) in zip(RevealArea.delays, [L("Short wait"), L("Medium wait"), L("Long wait"), L("Very long wait")]) {
+            let item = ClosureMenuItem(title) { RevealArea.delay = delay }
+            item.state = delay == RevealArea.delay ? .on : .off
+            delays.addItem(item)
+        }
+        delayItem.submenu = delays
+        delayItem.isEnabled = Self.opensFromMenuBar
+        options.addItem(delayItem)
+        options.addItem(.separator())
         let peek = ClosureMenuItem(L("When something new hangs")) {
             AppDelegate.peeksAtNew.toggle()
         }

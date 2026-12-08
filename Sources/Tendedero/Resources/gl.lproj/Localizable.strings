@@ -114,3 +114,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "As capturas que se gardan nun cartafol escollido por ti quedan alí cando as descolgas.";
 "Could not use the screenshot folder" = "Non se puido usar o cartafol de capturas";
 "Choose a writable folder and try again." = "Escolle un cartafol no que se poida escribir e téntao de novo.";
+
+/* Where the line comes down from */
+"Area" = "Zona";
+"Middle of the menu bar" = "Centro da barra de menús";
+"Small middle" = "Centro estreito";
+"Whole menu bar" = "Toda a barra de menús";
+"Top left corner" = "Esquina superior esquerda";
+"Top right corner" = "Esquina superior dereita";
+"Tendedero icon only" = "Só a icona de Tendedero";
+"Custom" = "Personalizada";
+"Draw Area…" = "Debuxar zona…";
+"Leave out the notch" = "Excluír o notch";
+"Delay" = "Atraso";
+"Short wait" = "Curto";
+"Medium wait" = "Medio";
+"Long wait" = "Longo";
+"Very long wait" = "Moi longo";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Arrastra pola barra para engadir un anaco. Arrastra un anaco ou os seus extremos para cambialo; fai clic nel e preme Suprimir para quitalo. Intro para gardar, Esc para cancelar.";

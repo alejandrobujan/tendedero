@@ -116,3 +116,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "Seçdiyiniz qovluqda saxlanan ekran şəkilləri ipdən götürdükdə orada qalır.";
 "Could not use the screenshot folder" = "Ekran şəkilləri qovluğundan istifadə etmək mümkün olmadı";
 "Choose a writable folder and try again." = "Yazıla bilən bir qovluq seçin və yenidən cəhd edin.";
+
+/* Where the line comes down from */
+"Area" = "Sahə";
+"Middle of the menu bar" = "Menyu panelinin ortası";
+"Small middle" = "Dar orta";
+"Whole menu bar" = "Bütün menyu paneli";
+"Top left corner" = "Yuxarı sol künc";
+"Top right corner" = "Yuxarı sağ künc";
+"Tendedero icon only" = "Yalnız Tendedero ikonu";
+"Custom" = "Fərdi";
+"Draw Area…" = "Sahə çək…";
+"Leave out the notch" = "Kəsiyi istisna et";
+"Delay" = "Gecikmə";
+"Short wait" = "Qısa";
+"Medium wait" = "Orta";
+"Long wait" = "Uzun";
+"Very long wait" = "Çox uzun";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Hissə əlavə etmək üçün panel boyunca sürüşdürün. Dəyişmək üçün hissəni və ya kənarlarını sürüşdürün; silmək üçün üzərinə klikləyib Delete düyməsini basın. Saxlamaq üçün Return, ləğv etmək üçün Esc.";

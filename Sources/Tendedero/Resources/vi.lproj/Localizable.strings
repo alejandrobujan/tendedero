@@ -116,3 +116,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "Ảnh chụp lưu trong thư mục bạn chọn vẫn ở đó khi bạn gỡ chúng khỏi dây.";
 "Could not use the screenshot folder" = "Không thể dùng thư mục ảnh chụp";
 "Choose a writable folder and try again." = "Hãy chọn một thư mục có thể ghi và thử lại.";
+
+/* Where the line comes down from */
+"Area" = "Vùng";
+"Middle of the menu bar" = "Giữa thanh menu";
+"Small middle" = "Giữa (hẹp)";
+"Whole menu bar" = "Toàn bộ thanh menu";
+"Top left corner" = "Góc trên bên trái";
+"Top right corner" = "Góc trên bên phải";
+"Tendedero icon only" = "Chỉ biểu tượng Tendedero";
+"Custom" = "Tùy chỉnh";
+"Draw Area…" = "Vẽ vùng…";
+"Leave out the notch" = "Bỏ qua tai thỏ";
+"Delay" = "Độ trễ";
+"Short wait" = "Ngắn";
+"Medium wait" = "Vừa";
+"Long wait" = "Dài";
+"Very long wait" = "Rất dài";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Kéo dọc thanh để thêm một phần. Kéo một phần hoặc hai đầu của nó để thay đổi; bấm vào nó rồi nhấn Delete để xóa. Return để lưu, Esc để hủy.";

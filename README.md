@@ -63,7 +63,7 @@ Rest the pointer in the middle of the menu bar and it glides down. Move away and
 | Right click, then Hold | Take it off the line and keep it in front of you while you work. A held note is text you can select. |
 | In Finder, right click an image or a text file, then Hang on Tendedero | Hang it on the line, pinned. |
 | Rest the pointer on a photo, with Zoom on hover on | See it larger in the middle of the screen. |
-| Rest the pointer in the middle of the menu bar | Bring the line down on that screen. |
+| Rest the pointer in the middle of the menu bar | Bring the line down on that screen. Choose where, and how long it waits, under Bring the line down in the menu bar. |
 | Click anything in the menu bar | Put it away. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Show or hide the line. Change it under Shortcut in the menu bar. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Search the line. Change it under Shortcut in the menu bar. |
@@ -165,6 +165,7 @@ Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 | File | Role |
 |:--|:--|
 | `AppDelegate.swift` | Menu bar, shortcut, revealing and tucking away the line |
+| `RevealArea.swift`, `RevealOverlay.swift` | Where in the menu bar the line comes down from, lit up while you choose, and Draw Area |
 | `LinePanel.swift` | The transparent strip along the top of the screen |
 | `LineView.swift` | The line and where each photo hangs |
 | `PeggedView.swift` | One photo or note: glass frame, clip, swing and breeze |

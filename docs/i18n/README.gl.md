@@ -65,7 +65,7 @@ Leva o punteiro ao centro da barra de menús e a corda baixa. Apártao e desapar
 | Clic dereito e Suxeitar | Quítaa da corda e tena diante mentres traballas. Unha nota suxeita é texto que podes seleccionar. |
 | No Finder, clic dereito nunha imaxe ou nun ficheiro de texto e Pendurar en Tendedero | Pendúrao na corda, fixado. |
 | Deixar o punteiro nunha foto, con Ampliar ao pasar o punteiro activado | Míraa máis grande no centro da pantalla. |
-| Deixar o punteiro no centro da barra de menús | Baixa a corda nesa pantalla. |
+| Deixar o punteiro no centro da barra de menús | Baixa a corda nesa pantalla. Escolle onde e canto agarda en Baixar a corda, na barra de menús. |
 | Facer clic en calquera sitio da barra de menús | Recolle a corda. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Amosa ou oculta a corda. Cámbiase en Atallo, na barra de menús. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Busca na corda. Cámbiase en Atallo, na barra de menús. |

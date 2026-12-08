@@ -114,3 +114,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "保存在你所选文件夹中的截图，从晾衣绳上取下后仍会留在那里。";
 "Could not use the screenshot folder" = "无法使用截图文件夹";
 "Choose a writable folder and try again." = "请选取一个可写入的文件夹，然后重试。";
+
+/* Where the line comes down from */
+"Area" = "区域";
+"Middle of the menu bar" = "菜单栏中间";
+"Small middle" = "中间（窄）";
+"Whole menu bar" = "整个菜单栏";
+"Top left corner" = "左上角";
+"Top right corner" = "右上角";
+"Tendedero icon only" = "仅 Tendedero 图标";
+"Custom" = "自定";
+"Draw Area…" = "绘制区域…";
+"Leave out the notch" = "排除刘海区域";
+"Delay" = "延迟";
+"Short wait" = "短";
+"Medium wait" = "中";
+"Long wait" = "长";
+"Very long wait" = "很长";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "沿菜单栏拖移以添加一段。拖移某一段或其两端可更改它；点按它后按 Delete 键可移除。按 Return 存储，按 Esc 取消。";

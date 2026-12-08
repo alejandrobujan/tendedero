@@ -116,3 +116,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "Screenshots saved in a folder you choose stay there when you take them off the line.";
 "Could not use the screenshot folder" = "Could not use the screenshot folder";
 "Choose a writable folder and try again." = "Choose a writable folder and try again.";
+
+/* Where the line comes down from */
+"Area" = "Area";
+"Middle of the menu bar" = "Middle of the menu bar";
+"Small middle" = "Small middle";
+"Whole menu bar" = "Whole menu bar";
+"Top left corner" = "Top left corner";
+"Top right corner" = "Top right corner";
+"Tendedero icon only" = "Tendedero icon only";
+"Custom" = "Custom";
+"Draw Area…" = "Draw Area…";
+"Leave out the notch" = "Leave out the notch";
+"Delay" = "Delay";
+"Short wait" = "Short";
+"Medium wait" = "Medium";
+"Long wait" = "Long";
+"Very long wait" = "Very long";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel.";

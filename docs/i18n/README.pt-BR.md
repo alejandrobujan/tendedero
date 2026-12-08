@@ -65,7 +65,7 @@ Pare o ponteiro no meio da barra de menus e o varal desce. Afaste-o e ele some.
 | Clique com o botão direito e Segurar | Tire-a do varal e mantenha-a à sua frente enquanto trabalha. Uma nota segurada é texto selecionável. |
 | No Finder, clique com o botão direito numa imagem ou num arquivo de texto e Pendurar no Tendedero | Pendure-o no varal, fixado. |
 | Parar o ponteiro numa foto, com Ampliar ao passar o ponteiro ativado | Veja-a maior no meio da tela. |
-| Parar o ponteiro no meio da barra de menus | Baixa o varal naquela tela. |
+| Parar o ponteiro no meio da barra de menus | Baixa o varal naquela tela. Escolha onde e quanto ele espera em Baixar o varal, na barra de menus. |
 | Clicar em qualquer lugar da barra de menus | Recolhe o varal. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Mostra ou oculta o varal. Altere em Atalho, na barra de menus. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Busca no varal. Altere em Atalho, na barra de menus. |

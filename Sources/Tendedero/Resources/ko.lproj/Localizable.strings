@@ -114,3 +114,21 @@
 "Screenshots saved in a folder you choose stay there when you take them off the line." = "직접 선택한 폴더에 저장된 스크린샷은 줄에서 내려도 그대로 남습니다.";
 "Could not use the screenshot folder" = "스크린샷 폴더를 사용할 수 없습니다";
 "Choose a writable folder and try again." = "쓰기 가능한 폴더를 선택한 후 다시 시도하십시오.";
+
+/* Where the line comes down from */
+"Area" = "영역";
+"Middle of the menu bar" = "메뉴 막대 가운데";
+"Small middle" = "좁은 가운데";
+"Whole menu bar" = "메뉴 막대 전체";
+"Top left corner" = "왼쪽 위 모서리";
+"Top right corner" = "오른쪽 위 모서리";
+"Tendedero icon only" = "Tendedero 아이콘만";
+"Custom" = "사용자 설정";
+"Draw Area…" = "영역 그리기…";
+"Leave out the notch" = "노치 제외";
+"Delay" = "지연";
+"Short wait" = "짧게";
+"Medium wait" = "보통";
+"Long wait" = "길게";
+"Very long wait" = "아주 길게";
+"Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "막대를 따라 드래그하면 부분이 추가돼요. 부분이나 양 끝을 드래그하면 바뀌고, 클릭한 다음 Delete를 누르면 지워져요. Return으로 저장, Esc로 취소.";
