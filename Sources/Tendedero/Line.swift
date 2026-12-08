@@ -153,19 +153,23 @@ final class Line: ObservableObject {
     // MARK: Hanging and dropping
 
     @discardableResult
-    func hang(_ url: URL, quietly: Bool = false, flying: Bool = false) -> UUID? {
+    func hang(_ url: URL, quietly: Bool = false, flying: Bool = false, byHand: Bool = false) -> UUID? {
         guard !items.contains(where: { $0.url == url && !$0.falling }),
               let thumb = makeThumbnail(url) else { return nil }
         var item = Pegged(url: url, thumb: thumb)
         item.flying = flying
+        // Hung by hand, it is pinned from the start, among the pinned ones.
+        item.kept = byHand
+        item.byHand = byHand
         // The line moves anyway for a new photo, so the gaps close with it.
         sweepFallen()
-        items.append(item)
+        if byHand { items.insert(item, at: keptCount) } else { items.append(item) }
         scroll = 0
         // A full line lets the oldest photo fall off the far end. Only one: a
         // line hung on a wider screen keeps its length here instead of losing
-        // several photos to a single capture.
-        if liveCount > maxItems, let oldest = oldestLoose {
+        // several photos to a single capture. Never the one that just came:
+        // with as many pinned or held as the line keeps, it simply grows.
+        if liveCount > maxItems, let oldest = items.first(where: { !$0.falling && !$0.kept && !$0.held && $0.id != item.id }) {
             letGo(oldest.id)
         }
         save()
@@ -555,12 +559,22 @@ final class Line: ObservableObject {
         scroll = 0
     }
 
-    /// The oldest photo falling off a full line. It leaves the line and its
-    /// file stays where it is, unless the line is set to send Tendedero's own
-    /// files to the Trash. If the Trash refuses one, it still leaves the line.
+    /// The oldest photo falling off a full line. A screenshot leaves the line
+    /// and its file stays where it is, unless the line is set to send
+    /// Tendedero's own files to the Trash. A copied image or note always goes
+    /// to the Trash, as before: what you copy can be private, and it would
+    /// otherwise pile up in a folder you never see. If the Trash refuses one,
+    /// it still leaves the line.
     private func letGo(_ id: UUID) {
-        if Self.trashesOverflow, isInInbox(id), trash(id, quietly: true, step: nil) { return }
+        let copy = items.first { $0.id == id }.map { isCopy($0.url) } ?? false
+        if Self.trashesOverflow || copy, isInInbox(id), trash(id, quietly: true, step: nil) { return }
         drop(id, quietly: true)
+    }
+
+    /// Something Tendedero saved from the clipboard: a note, or a copied image
+    /// in its own folder.
+    private func isCopy(_ url: URL) -> Bool {
+        NoteFolder.contains(url) || (url.lastPathComponent.hasPrefix("Clipboard ") && Inbox.isTemporaryFile(url))
     }
 
     /// An exported screenshot keeps its macOS tag. Desktop watchers must
@@ -666,16 +680,31 @@ final class Line: ObservableObject {
     /// A file edited in another app shows the new version, on the line and
     /// held in front of you: a note its new words, a screenshot saved over
     /// in Preview its new picture.
+    /// The dates are read off the main thread: a photo may live on a network
+    /// drive that is slow to answer. Only what changed is redrawn.
     func refreshEdited() {
-        for item in items where !item.falling {
-            guard let modified = Note.modificationDate(item.url) else { continue }
-            if isText(item.url) {
-                guard let cached = Note.peek(item.url), modified != cached.modified else { continue }
-            } else {
-                guard modified != item.modified else { continue }
+        // A note is compared with the words last read, a photo with its card.
+        let known: [(URL, Date?, Bool)] = items.filter { !$0.falling }.map { item in
+            let text = isText(item.url)
+            return (item.url, text ? Note.peek(item.url)?.modified : item.modified, text)
+        }
+        guard !known.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let changed = known.compactMap { url, before, text -> URL? in
+                guard let modified = Note.modificationDate(url) else { return nil }
+                // A note not read yet has nothing to compare with.
+                if text && before == nil { return nil }
+                return modified != before ? url : nil
             }
-            reloadThumbnail(for: item.url)
-            Held.reload(item.url)
+            guard !changed.isEmpty else { return }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    for url in changed {
+                        self?.reloadThumbnail(for: url)
+                        Held.reload(url)
+                    }
+                }
+            }
         }
     }
 
@@ -894,14 +923,7 @@ final class Line: ObservableObject {
             pin(hanging.id)
             return true
         }
-        guard let id = hang(url),
-              let i = items.firstIndex(where: { $0.id == id }) else { return false }
-        var item = items.remove(at: i)
-        item.kept = true
-        item.byHand = true
-        items.insert(item, at: keptCount)
-        save()
-        return true
+        return hang(url, byHand: true) != nil
     }
 
     // MARK: Holding

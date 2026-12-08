@@ -95,11 +95,6 @@ final class Held: NSObject {
         panel.minSize = NSSize(width: noteScale == nil ? 80 : 120, height: 80)
         panel.setFrame(startFrame(on: screen), display: false)
         panel.orderFrontRegardless()
-        // Key from the start, without bringing Tendedero forward. macOS only
-        // shows the resize cursor over the edges of a key window, so until
-        // the photo was clicked or moved it looked as if it could not be
-        // resized. Escape and ⌘C work at once too.
-        panel.makeKey()
     }
 
     /// In the middle of the screen, each new one a little lower and to the
@@ -279,13 +274,37 @@ private final class HeldView: NSVisualEffectView {
 
     override func updateTrackingAreas() {
         trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
                                        owner: self))
         super.updateTrackingAreas()
     }
 
     override func mouseEntered(with event: NSEvent) { showButton(true) }
-    override func mouseExited(with event: NSEvent) { showButton(false) }
+    override func mouseExited(with event: NSEvent) {
+        showButton(false)
+        NSCursor.arrow.set()
+    }
+
+    /// macOS shows the resize cursor over the edges of the key window only,
+    /// and a held photo is not key until clicked: it should not take the keys
+    /// from the app you are in. So it shows that cursor itself, near an edge.
+    override func mouseMoved(with event: NSEvent) {
+        guard window?.isKeyWindow != true else { return }
+        let p = convert(event.locationInWindow, from: nil)
+        let edge: CGFloat = 6
+        let left = p.x < edge, right = p.x > bounds.width - edge
+        let bottom = p.y < edge, top = p.y > bounds.height - edge
+        guard left || right || top || bottom else { return NSCursor.arrow.set() }
+        if #available(macOS 15.0, *) {
+            let position: NSCursor.FrameResizePosition =
+                top ? (left ? .topLeft : right ? .topRight : .top)
+                    : bottom ? (left ? .bottomLeft : right ? .bottomRight : .bottom)
+                    : left ? .left : .right
+            NSCursor.frameResize(position: position, directions: .all).set()
+        } else {
+            ((left || right) && !(top || bottom) ? NSCursor.resizeLeftRight : NSCursor.resizeUpDown).set()
+        }
+    }
 
     private func showButton(_ on: Bool) {
         NSAnimationContext.runAnimationGroup { context in

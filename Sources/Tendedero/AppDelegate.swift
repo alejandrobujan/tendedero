@@ -42,6 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Where the pointer settled in the reveal area. Moving off it starts the
     /// wait again, so passing through on the way to a tab does not count.
     private var hotZoneAnchor: NSPoint?
+    /// Handle screenshots is on, but its folder could not be used at launch.
+    private var inboxUnavailable = false
     /// When the line, while down, last looked for Mission Control.
     private var missionControlCheckedAt = Date.distantPast
     /// After a click in the menu bar the line stays up there hidden until the
@@ -92,8 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             do {
                 try Inbox.apply()
             } catch {
+                // The folder may be on a drive that is not there yet. Left
+                // off for this session only; the next launch tries again.
                 Inbox.restore()
-                Inbox.isEnabled = false
+                inboxUnavailable = true
                 DispatchQueue.main.async { [weak self] in self?.showScreenshotFolderError(error) }
             }
         }
@@ -288,6 +292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Inbox.restore()
         }
         Inbox.isEnabled = on
+        inboxUnavailable = false
         startWatcher()
     }
 
@@ -745,19 +750,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     static var missionControlIsOpen: Bool {
         guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]] else { return false }
-        return windows.contains { window in
-            guard window[kCGWindowOwnerName as String] as? String == "WindowManager",
-                  window[kCGWindowLayer as String] as? Int == 19,
-                  let bounds = window[kCGWindowBounds as String] as? [String: CGFloat] else { return false }
-            return (bounds["Width"] ?? 0) >= 400 && (bounds["Height"] ?? 0) >= 300
+        // Both its shield over the screen, on level 19, and its row of
+        // desktops along the top, on level 14: Stage Manager and the other
+        // things WindowManager draws do not show the two together.
+        func shows(level: Int, minHeight: CGFloat) -> Bool {
+            windows.contains { window in
+                guard window[kCGWindowOwnerName as String] as? String == "WindowManager",
+                      window[kCGWindowLayer as String] as? Int == level,
+                      let bounds = window[kCGWindowBounds as String] as? [String: CGFloat] else { return false }
+                return (bounds["Width"] ?? 0) >= 400 && (bounds["Height"] ?? 0) >= minHeight
+            }
         }
+        return shows(level: 19, minHeight: 300) && shows(level: 14, minHeight: 40)
     }
 
     /// The camera housing, on screens that have one. Never part of the area.
     static func notch(of screen: NSScreen) -> NSRect? {
         guard var left = screen.auxiliaryTopLeftArea, var right = screen.auxiliaryTopRightArea else { return nil }
-        // Given relative to the screen on some systems, in global coordinates on others.
-        if !screen.frame.insetBy(dx: -1, dy: -1).contains(left.origin) {
+        // Given relative to the screen on some systems, in global coordinates
+        // on others. The area left of the notch starts at the screen's left edge.
+        if abs(left.minX - screen.frame.minX) > 1 {
             left = left.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY)
             right = right.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY)
         }
@@ -826,8 +838,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // An empty line stays up there: only the shortcut and the menu
             // bring it down on purpose.
             if line.liveCount > 0, Self.opensFromMenuBar, let screen = screenUnderPointer,
-               inRevealBand, !menuBarSuppressed, !AreaEditor.isOpen, !FullScreen.blocksLine(on: screen),
-               !OneDesktop.blocksLine(on: screen) {
+               inRevealBand, !menuBarSuppressed, !AreaEditor.isOpen {
                 // The wait counts only while the pointer rests: moving on
                 // starts it again.
                 if let anchor = hotZoneAnchor, hypot(mouse.x - anchor.x, mouse.y - anchor.y) > RevealArea.stillness {
@@ -836,7 +847,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if hotZoneSince == nil { hotZoneAnchor = mouse }
                 let since = hotZoneSince ?? now
                 hotZoneSince = since
-                if now.timeIntervalSince(since) >= RevealArea.delay, !Self.missionControlIsOpen {
+                guard now.timeIntervalSince(since) >= RevealArea.delay else { return }
+                // Asked of the window server only once the wait is over, not
+                // thirty times a second: a full screen app, another desktop or
+                // Mission Control start the wait again instead.
+                if FullScreen.blocksLine(on: screen) || OneDesktop.blocksLine(on: screen) || Self.missionControlIsOpen {
+                    hotZoneSince = now
+                } else {
                     hotZoneSince = nil
                     hotZoneAnchor = nil
                     if panel.screen != screen {
@@ -1200,8 +1217,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         let answer = alert.runModal()
         withExtendedLifetime(link) {}
-        guard answer == .alertFirstButtonReturn else { return }
-        setKeep(min(max(field.integerValue, range.lowerBound), range.upperBound))
+        // An empty field, or one the formatter refused, changes nothing.
+        guard answer == .alertFirstButtonReturn, let number = field.objectValue as? NSNumber else { return }
+        setKeep(min(max(number.intValue, range.lowerBound), range.upperBound))
     }
 
     private func setKeep(_ n: Int?) {
@@ -1330,10 +1348,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Where screenshots and other images come from, together.
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: L("Screenshots")))
+        let handling = Inbox.isEnabled && !inboxUnavailable
         let inbox = ClosureMenuItem(L("Handle screenshots")) { [weak self] in
-            self?.setInbox(!Inbox.isEnabled)
+            self?.setInbox(!handling)
         }
-        inbox.state = Inbox.isEnabled ? .on : .off
+        inbox.state = handling ? .on : .off
         inbox.toolTip = L("Screenshots hang instantly and skip the Desktop")
         menu.addItem(inbox)
 

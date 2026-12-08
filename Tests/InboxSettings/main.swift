@@ -2,17 +2,30 @@ import Foundation
 
 // Synthetic preferences and temporary directories only: never reads or writes
 // com.apple.screencapture or the user's Tendedero defaults.
+
+/// Defaults kept in memory. A real suite, even removed at the end, leaves an
+/// empty file behind in ~/Library/Preferences for every check.
+final class MemoryDefaults: UserDefaults {
+    private var store: [String: Any] = [:]
+    init() { super.init(suiteName: nil)! }
+    override func object(forKey key: String) -> Any? { store[key] }
+    override func set(_ value: Any?, forKey key: String) { store[key] = value }
+    override func set(_ value: Bool, forKey key: String) { store[key] = value }
+    override func removeObject(forKey key: String) { store[key] = nil }
+    override func bool(forKey key: String) -> Bool { store[key] as? Bool ?? false }
+    override func string(forKey key: String) -> String? { store[key] as? String }
+    override func dictionary(forKey key: String) -> [String: Any]? { store[key] as? [String: Any] }
+}
+
 final class Fixture {
     let root: URL
-    let defaults: UserDefaults
-    let suite = "app.tendedero.tests.\(UUID().uuidString)"
+    let defaults: UserDefaults = MemoryDefaults()
     var values: [String: Any] = [:]
     var writes = 0
     lazy var settings = makeSettings()
 
     init() throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defaults = UserDefaults(suiteName: suite)!
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
@@ -29,11 +42,6 @@ final class Fixture {
     func wasOfferedNow() { defaults.set(true, forKey: "inboxOffered") }
 
     deinit {
-        defaults.removePersistentDomain(forName: suite)
-        // The empty domain would stay behind as a file in ~/Library/Preferences.
-        let preferences = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Preferences/\(suite).plist")
-        try? FileManager.default.removeItem(at: preferences)
         try? FileManager.default.removeItem(at: root)
     }
 }
@@ -116,23 +124,54 @@ try check("invalid destination leaves the active destination and snapshot untouc
 }
 
 try check("user changes outside the app are not overwritten on quit") { f in
+    f.values = ["location": "/Original", "show-thumbnail": true]
     try f.settings.apply()
     f.values["location"] = "/ChangedOutside"
     f.values["location-screenshot"] = "/ChangedOutside"
-    let changed = f.values
     f.settings.restore()
-    require(samePreferences(f.values, changed), "Quit overwrote an external change")
+    require(f.values["location"] as? String == "/ChangedOutside"
+            && f.values["location-screenshot"] as? String == "/ChangedOutside", "Quit overwrote an external change")
+    // What still held Tendedero's values goes back.
+    require(f.values["location-screenrecording"] == nil, "Recordings were left in Tendedero's folder")
+    require(f.values["show-thumbnail"] as? Bool == true, "The thumbnail was left off")
+    require(f.values["target"] == nil, "The target was left as Tendedero set it")
 }
 
-try check("external changes to each capture location key are preserved") { f in
+try check("changing one location outside the app still restores the rest on quit") { f in
     for key in ["location", "location-screenshot", "location-screenrecording"] {
-        f.values = ["location": "/Original"]
+        f.values = ["location": "/Original", "location-screenshot": "/OriginalShots",
+                    "location-screenrecording": "/OriginalVideos", "show-thumbnail": true, "target": "clipboard"]
+        let original = f.values
         try f.settings.apply()
         f.values[key] = "/ChangedOutside"
-        let changed = f.values
         f.settings.restore()
-        require(samePreferences(f.values, changed), "Quit overwrote an external change to \(key)")
+        var expected = original
+        expected[key] = "/ChangedOutside"
+        require(samePreferences(f.values, expected), "Quit after changing \(key) outside left \(f.values)")
     }
+}
+
+try check("applying again after a change outside never saves Tendedero's folder as the user's") { f in
+    f.values = ["location": "/Original", "location-screenshot": "/OriginalShots", "show-thumbnail": true]
+    try f.settings.apply()
+    f.settings.isEnabled = true
+    // Only one of them changed outside, then a relaunch or another folder.
+    f.values["location-screenshot"] = "/ChangedOutside"
+    try f.makeSettings().apply()
+    try f.settings.selectFolder(f.root.appendingPathComponent("Archive"))
+    f.settings.restore()
+    require(f.values["location"] as? String == "/Original", "The original location was lost: \(f.values)")
+    require(f.values["location-screenshot"] as? String == "/ChangedOutside", "The change made outside was lost")
+    require(f.values["show-thumbnail"] as? Bool == true, "The thumbnail setting was lost")
+}
+
+try check("a user who turned the thumbnail off keeps it off") { f in
+    f.values = ["location": "/Original", "show-thumbnail": false, "target": "file"]
+    let original = f.values
+    try f.settings.apply()
+    try f.makeSettings().apply()
+    f.settings.restore()
+    require(samePreferences(f.values, original), "A setting the user chose was taken for Tendedero's: \(f.values)")
 }
 
 try check("legacy saved settings restore after changing to a custom folder") { f in

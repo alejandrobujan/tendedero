@@ -373,6 +373,25 @@ struct CheckFailed: Error { let message: String }
         _ = overflow.hang(try png("Overflow 3.png", in: Inbox.folder), quietly: true)
         try check(!overflow.items.contains { $0.id == firstID && !$0.falling } && FileManager.default.fileExists(atPath: first.path),
                   "A full line keeps the file of the screenshot it lets go")
+
+        // A copied image is private: off a full line, it goes to the Trash.
+        let copies = self.line()
+        copies.maxItems = 1
+        let copied = try png("Clipboard 2026-12-08 at 00.00.00.png", in: Inbox.folder)
+        _ = copies.hang(copied, quietly: true)
+        _ = copies.hang(try png("Overflow 4.png", in: Inbox.folder), quietly: true)
+        try check(!FileManager.default.fileExists(atPath: copied.path), "A full line sends a copied image it lets go to the Trash")
+
+        // As many pinned as the line keeps: what comes next still hangs.
+        let pinnedFull = self.line()
+        pinnedFull.maxItems = 1
+        let pinnedID = pinnedFull.hang(try png("Pinned 1.png"), quietly: true)!
+        pinnedFull.pin(pinnedID, quietly: true)
+        let newID = pinnedFull.hang(try png("New on a pinned line.png"), quietly: true)!
+        try check(pinnedFull.items.contains { $0.id == newID && !$0.falling },
+                  "A photo that just came never falls off a line full of pinned ones")
+        try check(pinnedFull.hangKept(try png("Hung by hand.png")) && pinnedFull.items.filter { !$0.falling && $0.byHand }.count == 1,
+                  "Hang on Tendedero pins a photo even on a full line")
         try checkDesktopCopies()
         try checkEditedElsewhere()
     }
@@ -385,7 +404,7 @@ struct CheckFailed: Error { let message: String }
         let line = self.line()
         let id = line.hang(original, quietly: true)!
         let before = line.items.first { $0.id == id }!.thumb
-        line.refreshEdited()
+        line.refreshEdited(); pump(0.4)
         try check(line.items.first { $0.id == id }!.thumb === before, "An untouched photo keeps its card")
         let context = CGContext(data: nil, width: 140, height: 240, bitsPerComponent: 8, bytesPerRow: 0,
                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -397,10 +416,10 @@ struct CheckFailed: Error { let message: String }
         guard CGImageDestinationFinalize(output) else { throw CheckFailed(message: "Could not write fixture") }
         try fm.setAttributes([.modificationDate: Date().addingTimeInterval(5)], ofItemAtPath: temporary.path)
         _ = try fm.replaceItemAt(original, withItemAt: temporary)
-        line.refreshEdited()
+        line.refreshEdited(); pump(0.4)
         let after = line.items.first { $0.id == id }!.thumb
         try check(after !== before && after.size.height > after.size.width, "A photo saved over in another app shows the new picture")
-        line.refreshEdited()
+        line.refreshEdited(); pump(0.4)
         try check(line.items.first { $0.id == id }!.thumb === after, "A photo is read again only once per edit")
     }
 

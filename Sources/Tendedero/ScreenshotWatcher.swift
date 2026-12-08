@@ -140,7 +140,8 @@ final class ScreenshotWatcher {
     /// when it is due rather than when the change came in, which may have been
     /// while the previous listing was still running.
     private func refreshWhenDue() {
-        let wait = listedAt.addingTimeInterval(listingCost * 9).timeIntervalSinceNow
+        // Never more than two seconds, however slow the folder.
+        let wait = min(listedAt.addingTimeInterval(listingCost * 9).timeIntervalSinceNow, 2)
         guard wait > 0 else { return refresh() }
         let work = DispatchWorkItem { [weak self] in self?.refreshWhenDue() }
         pending = work
@@ -167,12 +168,15 @@ final class ScreenshotWatcher {
             let base = previous ?? Set(names.filter { self.creationDate(self.url($0)) < self.launchDate })
             let fresh = names.subtracting(base).map(self.url).filter(self.isCandidate)
                 .map { ($0, self.creationDate($0)) }.sorted { $0.1 < $1.1 }.map(\.0)
+            // Only the listing itself counts, not the wait for the main thread.
+            // The first one reads every file's date once and is left out.
+            let cost = previous == nil ? 0 : Date().timeIntervalSince(began) * 2
             DispatchQueue.main.async {
                 self.adopt(names, fresh, first: previous == nil)
-                // Measured up to here: letting go of the previous listing
-                // costs about as much as making the new one.
                 self.listedAt = Date()
-                self.listingCost = self.listedAt.timeIntervalSince(began)
+                // Twice the listing: letting go of the previous one costs
+                // about as much as making the new one.
+                self.listingCost = cost
                 // A change that came in meanwhile waits its turn like any other.
                 if self.missed, !self.stopped {
                     self.missed = false

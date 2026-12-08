@@ -68,18 +68,38 @@ final class InboxSettings {
         url.resolvingSymlinksInPath().standardizedFileURL.path
     }
 
-    /// Track the last applied folder separately: switching destinations must
-    /// not mistake the old destination for the user's original settings.
-    private var isApplied: Bool {
-        guard defaults.dictionary(forKey: savedKey) != nil else { return false }
-        // Settings saved by an older release have no applied-folder key.
-        let applied = defaults.string(forKey: appliedKey) ?? privateFolder.path
-        let locations = ["location", "location-screenshot", "location-screenrecording"].compactMap { read($0) as? String }
-        // Any destination can change outside the app, depending on macOS version
-        // and whether the user changes it through Options or defaults.
-        return !locations.isEmpty && locations.allSatisfy {
-            URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath).standardizedFileURL
-                == URL(fileURLWithPath: applied).standardizedFileURL
+    /// The macOS screenshot settings Tendedero changes, each with the key its
+    /// original value is saved under and the value Tendedero writes there.
+    /// macOS 26 and earlier read "location" and "target"; macOS 27 reads the
+    /// split keys; all are written.
+    private enum Written { case folder, file, noThumbnail }
+    private static let settings: [(pref: String, saved: String, written: Written)] = [
+        ("location", "location", .folder),
+        ("location-screenshot", "locationScreenshot", .folder),
+        ("location-screenrecording", "locationRecording", .folder),
+        ("target", "target", .file),
+        ("target-screenshot", "targetScreenshot", .file),
+        ("target-screenrecording", "targetRecording", .file),
+        ("show-thumbnail", "thumbnail", .noThumbnail),
+    ]
+
+    /// The folder last applied. Settings saved by an older release have no
+    /// applied-folder key; it applied the hidden folder.
+    private var appliedFolder: String {
+        defaults.string(forKey: appliedKey) ?? privateFolder.path
+    }
+
+    /// Whether a setting still holds what Tendedero wrote: then it is Tendedero's
+    /// to put back, and never the user's own. A setting changed since, from the
+    /// Options of Cmd+Shift+5 or with defaults, is the user's and left alone.
+    private func holdsWhatWeWrote(_ value: Any?, _ written: Written) -> Bool {
+        switch written {
+        case .folder:
+            guard let path = value as? String else { return false }
+            let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
+            return url.standardizedFileURL.path == URL(fileURLWithPath: appliedFolder).standardizedFileURL.path || isOwn(url)
+        case .file: return value as? String == "file"
+        case .noThumbnail: return value as? Bool == false
         }
     }
 
@@ -87,7 +107,7 @@ final class InboxSettings {
         let chosen = url?.standardizedFileURL
         let destination = chosen ?? defaultFolder
         // A custom folder inside one of Tendedero's own cannot promise retention.
-        if !isOwn(destination), isTemporaryFile(destination) {
+        if !isOwn(destination), isTemporaryFile(destination, resolving: true) {
             throw CocoaError(.fileWriteInvalidFileName)
         }
         try prepare(destination)
@@ -108,55 +128,57 @@ final class InboxSettings {
     private func apply(to destination: URL) throws {
         // Validate before changing any preferences or the saved original values.
         try prepare(destination)
-        var saved = defaults.dictionary(forKey: savedKey) ?? [:]
-        if !isApplied {
-            saved = [:]
-            saved["location"] = read("location") as? String
-            saved["locationScreenshot"] = read("location-screenshot") as? String
-            saved["thumbnail"] = read("show-thumbnail") as? Bool
-        }
-        // Preserve the migration behavior for settings saved by older releases.
-        if saved["recordingSaved"] == nil {
-            saved["locationRecording"] = read("location-screenrecording") as? String
-            saved["recordingSaved"] = true
-        }
-        if saved["targetSaved"] == nil {
-            saved["target"] = read("target") as? String
-            saved["targetScreenshot"] = read("target-screenshot") as? String
-            saved["targetRecording"] = read("target-screenrecording") as? String
-            saved["targetSaved"] = true
+        // Setting by setting: what still holds Tendedero's value keeps the
+        // original saved before; anything else is the user's and is saved now.
+        // A folder of Tendedero's is never taken for the user's own, even with
+        // nothing saved, after a crash for example. "file" and no thumbnail are
+        // only Tendedero's while something was applied: they are also settings
+        // people choose for themselves.
+        let earlier = defaults.dictionary(forKey: savedKey)
+        var saved: [String: Any] = [:]
+        for setting in Self.settings {
+            let current = read(setting.pref)
+            let ours = setting.written == .folder || earlier != nil ? holdsWhatWeWrote(current, setting.written) : false
+            if ours {
+                if let original = earlier?[setting.saved] { saved[setting.saved] = original }
+            } else if let current {
+                saved[setting.saved] = current
+            }
         }
         defaults.set(saved, forKey: savedKey)
         defaults.set(destination.path, forKey: appliedKey)
-        // Both legacy and split keys are written, as in the original inbox.
-        write("location", destination.path)
-        write("location-screenshot", destination.path)
-        write("location-screenrecording", destination.path)
-        write("target", "file")
-        write("target-screenshot", "file")
-        write("target-screenrecording", "file")
-        write("show-thumbnail", false)
+        for setting in Self.settings {
+            switch setting.written {
+            case .folder: write(setting.pref, destination.path)
+            case .file: write(setting.pref, "file")
+            case .noThumbnail: write(setting.pref, false)
+            }
+        }
     }
 
     func restore() {
-        // Do not overwrite a destination changed by the user outside the app.
-        guard isApplied else { return }
-        let saved = defaults.dictionary(forKey: savedKey) ?? [:]
-        write("location", saved["location"])
-        write("location-screenshot", saved["locationScreenshot"])
-        write("location-screenrecording", saved["locationRecording"])
-        write("target", saved["target"])
-        write("target-screenshot", saved["targetScreenshot"])
-        write("target-screenrecording", saved["targetRecording"])
-        write("show-thumbnail", saved["thumbnail"])
+        guard let saved = defaults.dictionary(forKey: savedKey) else { return }
+        // Only what still holds Tendedero's value goes back: a destination
+        // changed outside the app while it ran stays as the user left it.
+        for setting in Self.settings where holdsWhatWeWrote(read(setting.pref), setting.written) {
+            write(setting.pref, saved[setting.saved])
+        }
         defaults.removeObject(forKey: savedKey)
         defaults.removeObject(forKey: appliedKey)
     }
 
     /// Inside one of Tendedero's own folders, whichever is chosen now: a
-    /// screenshot taken before a switch still goes to the Trash.
-    func isTemporaryFile(_ url: URL) -> Bool {
-        let path = Self.resolved(url)
-        return [defaultFolder, privateFolder].contains { path.hasPrefix(Self.resolved($0) + "/") }
+    /// screenshot taken before a switch still goes to the Trash. Asked each
+    /// time a card is drawn, so it compares paths as written; `resolving`
+    /// follows symbolic links, for a folder being chosen.
+    func isTemporaryFile(_ url: URL, resolving: Bool = false) -> Bool {
+        let path = resolving ? Self.resolved(url) : url.standardizedFileURL.path
+        return ownPrefixes.contains { path.hasPrefix($0) }
     }
+
+    /// Tendedero's own folders, as written and with links followed, worked
+    /// out once.
+    private lazy var ownPrefixes: [String] = [defaultFolder, privateFolder]
+        .flatMap { [Self.resolved($0), $0.standardizedFileURL.path] }
+        .map { $0 + "/" }
 }

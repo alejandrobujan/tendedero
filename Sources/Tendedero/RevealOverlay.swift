@@ -43,6 +43,9 @@ final class RevealPreview {
         window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         window.isReleasedWhenClosed = false
+        // A panel hides when its app is in the background, which a menu bar
+        // app nearly always is.
+        window.hidesOnDeactivate = false
         return window
     }
 }
@@ -151,6 +154,9 @@ final class AreaEditor {
             // window that are nearly transparent, which is most of this one,
             // and would reach the menu bar under it.
             panel.ignoresMouseEvents = false
+            // And it would hide as soon as another app came forward, leaving
+            // the editor open with no way to reach it.
+            panel.hidesOnDeactivate = false
             let view = EditorView(frame: NSRect(origin: .zero, size: frame.size))
             view.bar = bar.bar.offsetBy(dx: -frame.minX, dy: -frame.minY)
             view.notch = bar.notch.map { $0.offsetBy(dx: -frame.minX, dy: -frame.minY) }
@@ -342,6 +348,8 @@ private final class EditorView: NSView {
         let x = convert(event.locationInWindow, from: nil).x
         if abs(x - pressX) > 2 { moved = true }
         guard moved else { return }
+        // The stretch held may have gone, with Delete pressed mid-drag.
+        if let i = gripped, !spans.indices.contains(i) { gripped = nil; grip = nil; return }
         let f = max(0, min(1, (x - bar.minX) / bar.width))
         let minimum = RevealArea.minimumWidth / bar.width
         switch grip {
@@ -388,7 +396,7 @@ private final class EditorView: NSView {
         case 36, 76: onSave(spans)                         // Return, Enter
         case 53: onCancel()                                // Escape
         case 51, 117:                                      // Delete, Forward Delete
-            if let i = picked, spans.indices.contains(i) {
+            if grip == nil, let i = picked, spans.indices.contains(i) {
                 spans.remove(at: i)
                 picked = nil
                 onChange(spans)
