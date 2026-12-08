@@ -101,7 +101,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         startWatcher()
         clipboardWatcher = ClipboardWatcher { [weak self] url in self?.hangCapture(url) }
         if ClipboardWatcher.isEnabled { clipboardWatcher.start() }
-        noteWatcher = NoteWatcher { [weak self] in self?.line.refreshEdited() }
+        // A note edited elsewhere shows its new words; one deleted leaves the line.
+        noteWatcher = NoteWatcher { [weak self] in
+            self?.line.prune()
+            self?.line.refreshEdited()
+        }
         noteWatcher.start()
 
         registerShortcut()
@@ -216,6 +220,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 onChange: { [weak self] in self?.line.prune(); self?.line.refreshEdited() })
             extra.start()
             folderWatchers.append(extra)
+        }
+        // Copied images are saved in Tendedero's hidden folder, which is not
+        // watched once screenshots go elsewhere. It is watched for what leaves
+        // it, so a copied image deleted by hand leaves the line too; what
+        // arrives there was already hung from the clipboard.
+        let watched = ([watcher.folder] + Self.extraFolders).map { $0.standardizedFileURL.path }
+        if !watched.contains(Inbox.privateFolder.standardizedFileURL.path) {
+            // There before the first copy, so there is a folder to watch.
+            try? FileManager.default.createDirectory(at: Inbox.privateFolder, withIntermediateDirectories: true)
+            let copies = ScreenshotWatcher(
+                folder: Inbox.privateFolder, anyImage: true,
+                onNew: { _ in },
+                onChange: { [weak self] in self?.line.prune() })
+            copies.start()
+            folderWatchers.append(copies)
         }
     }
 
