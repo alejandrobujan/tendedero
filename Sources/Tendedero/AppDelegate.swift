@@ -1291,17 +1291,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         searchItem.isEnabled = line.liveCount > 0
         menu.addItem(searchItem)
 
-        let putBackItem = ClosureMenuItem(L("Put back"), key: "z") { [weak self] in
-            self?.putBack()
-        }
-        putBackItem.isEnabled = line.canPutBack
-        menu.addItem(putBackItem)
-
         let clearItem = ClosureMenuItem(L("Take everything down")) { [weak self] in
             self?.line.clear()
         }
         clearItem.isEnabled = line.liveCount > 0
         menu.addItem(clearItem)
+
+        let putBackItem = ClosureMenuItem(L("Put back"), key: "z") { [weak self] in
+            self?.putBack()
+        }
+        putBackItem.isEnabled = line.canPutBack
+        menu.addItem(putBackItem)
 
         if !Held.heldIDs.isEmpty {
             menu.addItem(ClosureMenuItem(L("Hang everything back")) { Held.hangEverythingBack() })
@@ -1346,12 +1346,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         locationItem.submenu = locations
         menu.addItem(locationItem)
 
-        let copyItem = ClosureMenuItem(L("Copy each screenshot")) {
-            AppDelegate.copiesScreenshots.toggle()
-        }
-        copyItem.state = Self.copiesScreenshots ? .on : .off
-        copyItem.toolTip = L("Each new screenshot goes to the clipboard as it hangs")
-        menu.addItem(copyItem)
+        menu.addItem(ClosureMenuItem(L("Open screenshots folder")) { [weak self] in
+            guard let self else { return }
+            NSWorkspace.shared.open(self.watcher.folder)
+        })
 
         let folderItem = NSMenuItem(title: L("Also watch folders"), action: nil, keyEquivalent: "")
         let folderMenu = NSMenu()
@@ -1381,10 +1379,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         folderItem.submenu = folderMenu
         menu.addItem(folderItem)
 
-        menu.addItem(ClosureMenuItem(L("Open screenshots folder")) { [weak self] in
-            guard let self else { return }
-            NSWorkspace.shared.open(self.watcher.folder)
-        })
+        let copyItem = ClosureMenuItem(L("Copy each screenshot")) {
+            AppDelegate.copiesScreenshots.toggle()
+        }
+        copyItem.state = Self.copiesScreenshots ? .on : .off
+        copyItem.toolTip = L("Each new screenshot goes to the clipboard as it hangs")
+        menu.addItem(copyItem)
 
         // What you copy, in a section of its own: each kind is its own choice.
         menu.addItem(.separator())
@@ -1458,12 +1458,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         delayItem.submenu = delays
         delayItem.isEnabled = Self.opensFromMenuBar
         options.addItem(delayItem)
-        options.addItem(.separator())
         let peek = ClosureMenuItem(L("When something new hangs")) {
             AppDelegate.peeksAtNew.toggle()
         }
         peek.state = Self.peeksAtNew ? .on : .off
         options.addItem(peek)
+        // Where it may come down, after when.
+        options.addItem(.separator())
         let fullScreen = ClosureMenuItem(L("Over full screen apps")) { [weak self] in
             FullScreen.showLineOver.toggle()
             self?.refresh()
