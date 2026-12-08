@@ -95,6 +95,11 @@ final class Held: NSObject {
         panel.minSize = NSSize(width: noteScale == nil ? 80 : 120, height: 80)
         panel.setFrame(startFrame(on: screen), display: false)
         panel.orderFrontRegardless()
+        // Key from the start, without bringing Tendedero forward. macOS only
+        // shows the resize cursor over the edges of a key window, so until
+        // the photo was clicked or moved it looked as if it could not be
+        // resized. Escape and ⌘C work at once too.
+        panel.makeKey()
     }
 
     /// In the middle of the screen, each new one a little lower and to the
