@@ -132,3 +132,8 @@
 "Long wait" = "长";
 "Very long wait" = "很长";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "沿菜单栏拖移以添加一段。拖移某一段或其两端可更改它；点按它后按 Delete 键可移除。按 Return 存储，按 Esc 取消。";
+
+/* When the line is full */
+"When the line is full" = "晾衣绳满了时";
+"Leave the oldest in its folder" = "将最早的一张留在其文件夹中";
+"Move the oldest to the Trash" = "将最早的一张移到废纸篓";

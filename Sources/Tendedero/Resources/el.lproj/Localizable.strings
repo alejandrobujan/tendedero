@@ -132,3 +132,8 @@
 "Long wait" = "Μεγάλη";
 "Very long wait" = "Πολύ μεγάλη";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Σύρετε κατά μήκος της γραμμής για να προσθέσετε ένα τμήμα. Σύρετε ένα τμήμα ή τα άκρα του για να το αλλάξετε· κάντε κλικ σε αυτό και πατήστε Delete για να το αφαιρέσετε. Return για αποθήκευση, Esc για ακύρωση.";
+
+/* When the line is full */
+"When the line is full" = "Όταν το σχοινί γεμίσει";
+"Leave the oldest in its folder" = "Η παλαιότερη μένει στον φάκελό της";
+"Move the oldest to the Trash" = "Μετακίνηση της παλαιότερης στον Κάδο";

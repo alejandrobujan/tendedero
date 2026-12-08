@@ -132,3 +132,8 @@
 "Long wait" = "Uzun";
 "Very long wait" = "Çok uzun";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Bir parça eklemek için çubuk boyunca sürükleyin. Değiştirmek için bir parçayı ya da kenarlarını sürükleyin; kaldırmak için tıklayıp Sil tuşuna basın. Kaydetmek için Return, iptal için Esc.";
+
+/* When the line is full */
+"When the line is full" = "İp dolduğunda";
+"Leave the oldest in its folder" = "En eskiyi klasöründe bırak";
+"Move the oldest to the Trash" = "En eskiyi Çöp Kutusu'na taşı";

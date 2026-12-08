@@ -134,3 +134,8 @@
 "Long wait" = "ज़्यादा";
 "Very long wait" = "बहुत ज़्यादा";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "हिस्सा जोड़ने के लिए बार पर खींचें। बदलने के लिए किसी हिस्से या उसके किनारों को खींचें; हटाने के लिए उस पर क्लिक करके Delete दबाएँ। सेव करने के लिए Return, रद्द करने के लिए Esc।";
+
+/* When the line is full */
+"When the line is full" = "जब रस्सी भर जाए";
+"Leave the oldest in its folder" = "सबसे पुराने को उसके फ़ोल्डर में छोड़ें";
+"Move the oldest to the Trash" = "सबसे पुराने को ट्रैश में ले जाएँ";

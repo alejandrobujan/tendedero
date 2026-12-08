@@ -1435,6 +1435,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.state = Line.keepOnLine == n ? .on : .off
             keeps.addItem(item)
         }
+        // What happens to the oldest photo once the line is full.
+        keeps.addItem(.separator())
+        keeps.addItem(.sectionHeader(title: L("When the line is full")))
+        for (trashes, title) in [(false, L("Leave the oldest in its folder")), (true, L("Move the oldest to the Trash"))] {
+            let item = ClosureMenuItem(title) { Line.trashesOverflow = trashes }
+            item.state = Line.trashesOverflow == trashes ? .on : .off
+            keeps.addItem(item)
+        }
         keepItem.submenu = keeps
         menu.addItem(keepItem)
 

@@ -134,3 +134,8 @@
 "Long wait" = "Long";
 "Very long wait" = "Very long";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel.";
+
+/* When the line is full */
+"When the line is full" = "When the line is full";
+"Leave the oldest in its folder" = "Leave the oldest in its folder";
+"Move the oldest to the Trash" = "Move the oldest to the Trash";

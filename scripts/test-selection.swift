@@ -349,6 +349,17 @@ struct CheckFailed: Error { let message: String }
         eviction.toggleSelection(oldest)
         _ = eviction.hang(c, quietly: true)
         try check(eviction.selectedIDs.isEmpty && FileManager.default.fileExists(atPath: a.path), "Capacity eviction clears stale selection without deleting an external file")
+
+        // A full line lets its oldest screenshot go, but out of the box the
+        // file stays in Tendedero's folder.
+        let overflow = self.line()
+        overflow.maxItems = 2
+        let first = try png("Overflow 1.png", in: Inbox.folder)
+        let firstID = overflow.hang(first, quietly: true)!
+        _ = overflow.hang(try png("Overflow 2.png", in: Inbox.folder), quietly: true)
+        _ = overflow.hang(try png("Overflow 3.png", in: Inbox.folder), quietly: true)
+        try check(!overflow.items.contains { $0.id == firstID && !$0.falling } && FileManager.default.fileExists(atPath: first.path),
+                  "A full line keeps the file of the screenshot it lets go")
         try checkDesktopCopies()
         try checkEditedElsewhere()
     }

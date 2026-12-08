@@ -132,3 +132,8 @@
 "Long wait" = "Largo";
 "Very long wait" = "Muy largo";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Arrastra por la barra para añadir un trozo. Arrastra un trozo o sus extremos para cambiarlo; haz clic en él y pulsa Suprimir para quitarlo. Intro para guardar, Esc para cancelar.";
+
+/* When the line is full */
+"When the line is full" = "Cuando la cuerda está llena";
+"Leave the oldest in its folder" = "Dejar la más antigua en su carpeta";
+"Move the oldest to the Trash" = "Mover la más antigua a la Papelera";

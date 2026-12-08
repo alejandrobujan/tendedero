@@ -132,3 +132,8 @@
 "Long wait" = "길게";
 "Very long wait" = "아주 길게";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "막대를 따라 드래그하면 부분이 추가돼요. 부분이나 양 끝을 드래그하면 바뀌고, 클릭한 다음 Delete를 누르면 지워져요. Return으로 저장, Esc로 취소.";
+
+/* When the line is full */
+"When the line is full" = "빨랫줄이 가득 차면";
+"Leave the oldest in its folder" = "가장 오래된 항목을 폴더에 남기기";
+"Move the oldest to the Trash" = "가장 오래된 항목을 휴지통으로 이동";

@@ -84,6 +84,16 @@ final class Line: ObservableObject {
         set { UserDefaults.standard.set(newValue ?? 0, forKey: "keepOnLine") }
     }
 
+    /// What a full line does with its oldest photo, from Keep on line. Out of
+    /// the box it only leaves the line and the file stays in its folder, so
+    /// taking screenshot after screenshot never sends the first ones to the
+    /// Trash behind your back. On, a file from Tendedero's own folders goes
+    /// to the Trash, as before.
+    nonisolated static var trashesOverflow: Bool {
+        get { UserDefaults.standard.bool(forKey: "overflowToTrash") }
+        set { UserDefaults.standard.set(newValue, forKey: "overflowToTrash") }
+    }
+
 
     var soundOn: Bool {
         get { !UserDefaults.standard.bool(forKey: "soundOff") }
@@ -544,11 +554,11 @@ final class Line: ObservableObject {
         scroll = 0
     }
 
-    /// The oldest photo falling off a full line. Like the cross, a file from
-    /// Tendedero's folder goes to the Trash, or nothing would ever take it out
-    /// of that folder. If the Trash refuses it, it still leaves the line.
+    /// The oldest photo falling off a full line. It leaves the line and its
+    /// file stays where it is, unless the line is set to send Tendedero's own
+    /// files to the Trash. If the Trash refuses one, it still leaves the line.
     private func letGo(_ id: UUID) {
-        if isInInbox(id), trash(id, quietly: true, step: nil) { return }
+        if Self.trashesOverflow, isInInbox(id), trash(id, quietly: true, step: nil) { return }
         drop(id, quietly: true)
     }
 

@@ -134,3 +134,8 @@
 "Long wait" = "Долгая";
 "Very long wait" = "Очень долгая";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Проведите по строке, чтобы добавить участок. Перетащите участок или его края, чтобы изменить его; щёлкните по нему и нажмите Delete, чтобы удалить. Return — сохранить, Esc — отменить.";
+
+/* When the line is full */
+"When the line is full" = "Когда верёвка заполнена";
+"Leave the oldest in its folder" = "Оставлять самый старый в его папке";
+"Move the oldest to the Trash" = "Перемещать самый старый в Корзину";

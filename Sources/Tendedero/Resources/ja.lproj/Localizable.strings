@@ -132,3 +132,8 @@
 "Long wait" = "長い";
 "Very long wait" = "とても長い";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "バーに沿ってドラッグすると部分を追加します。部分またはその端をドラッグすると変更、クリックしてDeleteキーを押すと削除します。Returnで保存、Escでキャンセル。";
+
+/* When the line is full */
+"When the line is full" = "ロープがいっぱいのとき";
+"Leave the oldest in its folder" = "いちばん古いものをフォルダに残す";
+"Move the oldest to the Trash" = "いちばん古いものをゴミ箱に入れる";

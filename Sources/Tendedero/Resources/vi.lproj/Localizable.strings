@@ -134,3 +134,8 @@
 "Long wait" = "Dài";
 "Very long wait" = "Rất dài";
 "Drag across the bar to add a part. Drag a part or its ends to change it, click it and press Delete to remove it. Return to save, Esc to cancel." = "Kéo dọc thanh để thêm một phần. Kéo một phần hoặc hai đầu của nó để thay đổi; bấm vào nó rồi nhấn Delete để xóa. Return để lưu, Esc để hủy.";
+
+/* When the line is full */
+"When the line is full" = "Khi dây phơi đã đầy";
+"Leave the oldest in its folder" = "Giữ tấm cũ nhất trong thư mục của nó";
+"Move the oldest to the Trash" = "Chuyển tấm cũ nhất vào Thùng rác";
