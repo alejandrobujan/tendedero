@@ -23,6 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hotKey: HotKey?
     /// ⌃⌥F searches the line. Fixed, apart from the shortcut that shows it.
     private var searchHotKey: HotKey?
+    /// Takes everything down, from anywhere. None unless chosen.
+    private var clearHotKey: HotKey?
     private var searchBar: SearchBar!
     private let zoom = Zoom()
     private var cancellables = Set<AnyCancellable>()
@@ -117,6 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         searchBar.onReturn = { [weak self] in self?.copyFirstMatch() }
         searchBar.onEnd = { [weak self] in self?.endSearch(tuckAway: true) }
         registerSearchShortcut()
+        registerClearShortcut()
 
         setUpStatusItem()
         watchMenuBarClicks()
@@ -1143,32 +1146,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         searchHotKey = HotKey(shortcut) { [weak self] in self?.startSearch() }
     }
 
+    /// Takes everything down without asking: Put back brings it all back.
+    private func registerClearShortcut() {
+        clearHotKey = nil
+        guard let shortcut = Shortcut.clear else { return }
+        clearHotKey = HotKey(shortcut) { [weak self] in self?.line.clear() }
+    }
+
     private func changeShortcut() {
-        record(\.current, register: registerShortcut, other: registerSearchShortcut,
+        record(\.current, register: registerShortcut, others: [registerSearchShortcut, registerClearShortcut],
                registered: { [weak self] in self?.hotKey != nil })
     }
 
     private func changeSearchShortcut() {
-        record(\.search, register: registerSearchShortcut, other: registerShortcut,
+        record(\.search, register: registerSearchShortcut, others: [registerShortcut, registerClearShortcut],
                registered: { [weak self] in self?.searchHotKey != nil })
     }
 
-    /// Both shortcuts are off while recording, so pressing either one
-    /// records it instead of showing or searching the line.
+    private func changeClearShortcut() {
+        record(\.clear, register: registerClearShortcut, others: [registerShortcut, registerSearchShortcut],
+               registered: { [weak self] in self?.clearHotKey != nil })
+    }
+
+    /// Every shortcut is off while recording, so pressing one records it
+    /// instead of doing what it does.
     private func record(_ setting: ReferenceWritableKeyPath<Shortcut.Type, Shortcut?>,
-                        register: @escaping () -> Void, other: @escaping () -> Void,
+                        register: @escaping () -> Void, others: [() -> Void],
                         registered: @escaping () -> Bool) {
         hotKey = nil
         searchHotKey = nil
+        clearHotKey = nil
         ShortcutRecorder.shared.record { result in
-            // The other one first, so taking its keys fails below.
-            other()
+            // The others first, so taking their keys fails below.
+            others.forEach { $0() }
             if let result {
                 let previous = Shortcut.self[keyPath: setting]
                 Shortcut.self[keyPath: setting] = result
                 register()
-                // Taken by another app, or by the other shortcut: keep the
-                // one that worked.
+                // Taken by another app, or by another of these shortcuts:
+                // keep the one that worked.
                 if result != nil && !registered() {
                     NSSound.beep()
                     Shortcut.self[keyPath: setting] = previous
@@ -1331,6 +1347,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let clearItem = ClosureMenuItem(L("Take everything down")) { [weak self] in
             self?.line.clear()
+        }
+        if let shortcut = Shortcut.clear, shortcut.key.count == 1 {
+            clearItem.keyEquivalent = shortcut.key
+            clearItem.keyEquivalentModifierMask = shortcut.modifiers
         }
         clearItem.isEnabled = line.liveCount > 0
         menu.addItem(clearItem)
@@ -1579,11 +1599,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let shortcutItem = NSMenuItem(title: L("Shortcut"), action: nil, keyEquivalent: "")
         let shortcuts = NSMenu()
-        // One for showing the line, one for searching it, each with its
-        // own Change Shortcut….
+        // One for showing the line, one for searching it and one for taking
+        // everything down, each with its own Change Shortcut….
         let shortcutKinds: [(String, Shortcut?, () -> Void)] = [
             (L("Show line"), Shortcut.current, { [weak self] in self?.changeShortcut() }),
             (L("Search the line"), Shortcut.search, { [weak self] in self?.changeSearchShortcut() }),
+            (L("Take everything down"), Shortcut.clear, { [weak self] in self?.changeClearShortcut() }),
         ]
         for (i, kind) in shortcutKinds.enumerated() {
             if i > 0 { shortcuts.addItem(.separator()) }

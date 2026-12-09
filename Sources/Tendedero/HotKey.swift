@@ -94,6 +94,13 @@ struct Shortcut: Equatable {
         set { save(newValue, "searchShortcut") }
     }
 
+    /// The user's choice for taking everything down. None until chosen, so
+    /// no one empties the line with keys they never picked.
+    static var clear: Shortcut? {
+        get { saved("clearShortcut") ?? nil }
+        set { save(newValue, "clearShortcut") }
+    }
+
     /// Nil when never changed, so the standard one applies; `.some(nil)`
     /// when removed.
     private static func saved(_ defaultsKey: String) -> Shortcut?? {
