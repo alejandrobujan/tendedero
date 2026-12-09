@@ -49,9 +49,9 @@ Pare o ponteiro no meio da barra de menus e o varal desce. Afaste-o e ele some.
 
 | | |
 |:--|:--|
-| Clicar | Copia. Uma nota copia o texto, com a formatação original. |
+| Clicar | Clique na etiqueta de papel para copiar a anotação ou no cartão original para copiar seu conteúdo. Uma nota copia o texto, com a formatação original. |
 | Clicar e segurar | Abre na Marcação. Uma nota abre para edição. |
-| Clicar duas vezes | Abre no Pré-Visualização. Um link abre no navegador. |
+| Clicar duas vezes | Um item com anotação abre na Visualização Rápida com a anotação e o conteúdo original. Os demais abrem na Pré-Visualização e os links, no navegador. |
 | Clique forte | Abre na Visualização Rápida. |
 | Arrastar para um app | Envia uma cópia. Ela continua no varal. |
 | Arrastar para uma pasta | Guarda a imagem ali. Ela sai do varal. |
@@ -62,6 +62,7 @@ Pare o ponteiro no meio da barra de menus e o varal desce. Afaste-o e ele some.
 | <kbd>⌫</kbd> com o ponteiro numa foto | Solte-a, como o botão do canto dela. |
 | Clique com o botão direito e Compartilhar | Envia por AirDrop, Mensagens, Mail e mais. Ela continua no varal. |
 | Clique com o botão direito e Fixar | Guarde-a: fica à esquerda do nó com um prendedor cinza-espacial, e nenhuma captura nova a empurra. |
+| Pressione e solte apenas <kbd>⌘</kbd> com o ponteiro sobre um item com anotação | Alterna entre a prévia original e a etiqueta de papel com a anotação. |
 | Clique com o botão direito e Segurar | Tire-a do varal e mantenha-a à sua frente enquanto trabalha. Uma nota segurada é texto selecionável. |
 | No Finder, clique com o botão direito numa imagem ou num arquivo de texto e Pendurar no Tendedero | Pendure-o no varal, fixado. |
 | Parar o ponteiro numa foto, com Ampliar ao passar o ponteiro ativado | Veja-a maior no meio da tela. |

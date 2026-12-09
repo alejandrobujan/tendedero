@@ -49,9 +49,9 @@ Aldığınız her ekran görüntüsü ve kopyaladığınız her şey, ekranını
 
 | | |
 |:--|:--|
-| Tıkla | Kopyalar. Bir not, metnini biçimini koruyarak kopyalar. |
+| Tıkla | Açıklamayı kopyalamak için açıklama kâğıdına, içeriği kopyalamak için özgün karta tıkla. Not metni, biçimi korunarak kopyalanır. |
 | Basılı tut | İşaretle'de açar. Bir not, düzenlemek için açılır. |
-| Çift tıkla | Önizleme'de açar. Bir bağlantı, tarayıcınızda açılır. |
+| Çift tıkla | Açıklaması olan öğe, açıklaması ve özgün içeriğiyle Hızlı Bakış’ta açılır. Açıklama yoksa bağlantılar tarayıcıda, diğer öğeler Önizleme’de açılır. |
 | Kuvvetli tıkla | Hızlı Bakış ile önizler. |
 | Uygulamaya sürükle | Bir kopya gönderir. İpte kalmaya devam eder. |
 | Klasöre sürükle | Orada saklar. İpten ayrılır. |
@@ -62,6 +62,7 @@ Aldığınız her ekran görüntüsü ve kopyaladığınız her şey, ekranını
 | İşaretçi bir fotoğrafın üzerindeyken <kbd>⌫</kbd> | Köşedeki düğmesi gibi bırak. |
 | Sağ tıkla, Paylaş | AirDrop, Mesajlar, Mail ve diğerleriyle gönderir. İpte kalmaya devam eder. |
 | Sağ tıkla, Sabitle | Sakla: düğümün solunda uzay grisi bir mandalla asılı kalır, yeni ekran görüntüleri onu itmez. |
+| İşaretçi açıklaması olan bir öğenin üzerindeyken yalnızca <kbd>⌘</kbd> tuşuna basıp bırak | Özgün önizleme ile açıklama kâğıdı arasında geçiş yap. |
 | Sağ tıkla, Elinde tut | İpten al ve çalışırken önünde tut. Elde tutulan bir notun metni seçilebilir. |
 | Finder’da bir görsele ya da metin dosyasına sağ tıkla, Tendedero’ya as | İpe sabitlenmiş olarak as. |
 | Üzerine gelince büyüt açıkken işaretçiyi bir fotoğrafın üzerinde bırak | Ekranın ortasında daha büyük gör. |

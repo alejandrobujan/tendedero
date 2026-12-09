@@ -24,9 +24,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// ⌃⌥F searches the line. Fixed, apart from the shortcut that shows it.
     private var searchHotKey: HotKey?
     private var searchBar: SearchBar!
+    private lazy var nameEditor = NameEditor()
+    private var resumeSearchAfterNaming = false
     private let zoom = Zoom()
     private var cancellables = Set<AnyCancellable>()
     private var mouseTimer: Timer?
+    private var commandTap = CommandTap()
 
     /// Whether the panel is ordered in. It can be in and still tucked away
     /// above the top edge, like an auto-hiding Dock.
@@ -115,7 +118,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         registerShortcut()
         searchBar = SearchBar(line: line)
         searchBar.onReturn = { [weak self] in self?.copyFirstMatch() }
-        searchBar.onEnd = { [weak self] in self?.endSearch(tuckAway: true) }
+        searchBar.onEnd = { [weak self] in
+            guard let self, self.line.namingID == nil else { return }
+            self.endSearch(tuckAway: true)
+        }
         registerSearchShortcut()
 
         setUpStatusItem()
@@ -136,9 +142,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.line.scroll(by: event.hasPreciseScrollingDeltas ? delta : delta * 12)
         }
         line.onFall = { [weak self] item in self?.fall(item) }
+        line.onNameWillFall = { [weak self] item in self?.fallPaper(for: item) }
         line.onHold = { [weak self] id in self?.hold(id) }
         line.onHangBack = { id in Held.hangBack(id) }
         line.onUndoableAction = { [weak self] in self?.keepUndoAtPointer() }
+        line.onEditName = { [weak self] id in self?.startNaming(id) }
 
         line.$items
             .receive(on: RunLoop.main)
@@ -154,7 +162,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated {
                     // Opened on purpose counts for the Space it was opened on.
-                    if name == NSWorkspace.activeSpaceDidChangeNotification { self?.openedOnPurpose = false }
+                    if name == NSWorkspace.activeSpaceDidChangeNotification {
+                        self?.openedOnPurpose = false
+                        self?.endNaming(restoreSearch: false)
+                    }
+                    self?.commandTap.reset()
                     self?.refresh()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                         self?.refresh()
@@ -459,6 +471,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// An empty line goes away, unless it was opened on purpose.
     private func itemsChanged() {
         updateStatusIcon()
+        // Undo or removal of the whole card ends its paper-only fall.
+        CaptureFlight.cancelPaperFalls { id in
+            !line.items.contains { $0.id == id && !$0.falling && $0.customName == nil }
+        }
         Held.forget(except: Set(line.items.filter { !$0.falling && $0.held }.map(\.id)))
         guard line.liveCount == 0, !keepOpen, undoAnchor == nil else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
@@ -549,16 +565,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         CaptureFlight.fall(image: image, card: card, tilt: CGFloat(item.tilt), pinned: item.kept, on: screen)
     }
 
+    private func fallPaper(for item: Pegged) {
+        guard isPresent, isRevealed, !Self.reducesMotion, let screen = panel.screen,
+              let name = item.customName, let hitRect = line.paperHitRects[item.id],
+              hitRect.intersects(CGRect(origin: .zero, size: panel.frame.size)),
+              let card = cardFrame(for: item.id, matchingSearch: true) else { return }
+        let front = item.visibleName != nil
+        let size = Layout.namePaperSize
+        let layout = CardClickLayout(photoSize: PeggedView.photoSize(for: item.thumb.size),
+                                     paperSize: size, nameFacesOut: front)
+        let tilt = CGFloat(item.tilt + (front ? CardClickLayout.frontAngle : layout.rearAngle))
+        let angle = tilt * .pi / 180
+        // The hit rect gives the center as drawn, including rope sway.
+        // The flight rotates around the paper's top center at the clip.
+        let center = panel.convertPoint(toScreen: CGPoint(x: hitRect.midX, y: panel.frame.height - hitRect.midY))
+        let paper = CGRect(x: center.x + sin(angle) * size.height / 2 - size.width / 2,
+                           y: center.y + cos(angle) * size.height / 2 - size.height,
+                           width: size.width, height: size.height)
+        let clip = CGRect(x: card.midX - 4.5, y: card.maxY - 12, width: 9, height: 26)
+        let renderer = ImageRenderer(content: NameSheet(name: name, size: size, depth: front ? 1 : 0))
+        renderer.scale = screen.backingScaleFactor
+        guard let image = renderer.cgImage else { return }
+        CaptureFlight.fallPaper(id: item.id, image: image, paper: paper, tilt: tilt,
+                                coveringClip: front ? clip : nil, on: screen)
+    }
+
     /// Where a card will hang, in screen coordinates, using the same layout
     /// as the line view.
-    private func cardFrame(for id: UUID) -> CGRect? {
-        guard let index = line.items.firstIndex(where: { $0.id == id }) else { return nil }
+    private func cardFrame(for id: UUID, matchingSearch: Bool = false) -> CGRect? {
+        let filtered = matchingSearch && line.isSearching
+        let cards = filtered ? line.shown : line.items
+        guard let index = cards.firstIndex(where: { $0.id == id }) else { return nil }
         let width = panel.frame.width
-        let x = Layout.x(index: index, count: line.items.count, width: width,
-                         visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead)
+        let x = Layout.x(index: index, count: cards.count, width: width, visible: line.visibleCount,
+                         scroll: filtered ? 0 : line.scroll, pinned: filtered ? 0 : line.pinnedLead)
         let viewTop = Layout.ropeY(x: x, width: width) - Layout.pinAbove
         let cardTop = viewTop + PeggedView.cardOffsetBelowTop
-        let size = PeggedView.cardSize(for: line.items[index].thumb.size)
+        let size = PeggedView.cardSize(for: cards[index].thumb.size)
         return CGRect(x: panel.frame.minX + x - size.width / 2,
                       y: panel.frame.maxY - cardTop - size.height,
                       width: size.width, height: size.height)
@@ -650,6 +693,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         if !on {
+            commandTap.reset()
+            endNaming(restoreSearch: false)
             // Tucked away by any means, a search under way ends with it.
             if searchBar?.isShown == true { endSearch(tuckAway: false) }
             zoom.hide()
@@ -677,6 +722,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Brings the line down and opens the search field under it.
     private func startSearch() {
+        endNaming(restoreSearch: false)
         if !isRevealed { toggle() }
         keepOpen = true
         pinned = true
@@ -697,6 +743,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         line.query = ""
         searchBar.hide()
         if tuckAway, isRevealed { setRevealed(false) }
+    }
+
+    // MARK: Naming a card
+
+    private func startNaming(_ id: UUID) {
+        guard isRevealed, let item = line.items.first(where: { $0.id == id && $0.canHaveName }),
+              let (card, visible) = nameEditorPlacement(for: id) else { return }
+        if searchBar.isShown { resumeSearchAfterNaming = true }
+        line.namingID = id
+        searchBar.hide()
+        awaySince = nil
+        commandTap.reset()
+        holdPutBackKey(false)
+        holdPhotoKeys(over: nil)
+        holdSelectionKeys(false)
+        nameEditor.onSave = { [weak self] name in self?.endNaming(name: name, restoreSearch: true) }
+        nameEditor.onCancel = { [weak self] restoreSearch in self?.endNaming(restoreSearch: restoreSearch) }
+        nameEditor.show(name: item.customName, anchoredTo: card, in: visible)
+    }
+
+    private func endNaming(name: String? = nil, restoreSearch: Bool) {
+        guard let id = line.namingID else { return }
+        if let name { line.setName(name, for: id) }
+        line.namingID = nil
+        nameEditor.hide()
+        awaySince = nil
+        if name != nil && !resumeSearchAfterNaming { reveal(pinned: true) }
+        guard resumeSearchAfterNaming else { return }
+        resumeSearchAfterNaming = false
+        if restoreSearch && isRevealed {
+            searchBar.show(below: panel.frame)
+        } else {
+            line.query = ""
+        }
+    }
+
+    private func nameEditorPlacement(for id: UUID) -> (card: CGRect, visible: CGRect)? {
+        // The hit rectangle follows the card's swing. Anchor the editor to
+        // its place on the rope so only layout changes move the text field.
+        guard let card = cardFrame(for: id, matchingSearch: true), let visible = panel.screen?.visibleFrame,
+              (panel.frame.minX...panel.frame.maxX).contains(card.midX) else { return nil }
+        return (card, visible)
     }
 
     @objc private func toggle() {
@@ -888,19 +976,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var zone = panel.frame
         if let screen = panel.screen { zone.size.height = screen.frame.maxY - zone.minY }
         let inside = NSMouseInRect(mouse, zone, false)
-        // While searching, the keys belong to the search field: Space and
-        // Delete type, and ⌘Z undoes typing.
+        if let id = line.namingID {
+            if !line.shown.contains(where: { $0.id == id && $0.canHaveName }) {
+                endNaming(restoreSearch: true)
+            } else if let (anchor, visible) = nameEditorPlacement(for: id) {
+                nameEditor.place(anchoredTo: anchor, in: visible)
+            }
+        }
+        // Space and Delete type into the field, and ⌘Z undoes the typing.
         let searching = searchBar?.isShown == true
+        let typing = searching || line.namingID != nil
         let atUndoAnchor = isAtUndoAnchor(mouse)
-        if inside && pinned && !searching { pinned = false }
-        holdPutBackKey((inside || atUndoAnchor) && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
-        holdPhotoKeys(over: inside && !searching ? photo(under: mouse) : nil)
-        holdSelectionKeys(inside && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
+        if inside && pinned && !typing { pinned = false }
+        let card = inside ? photo(under: mouse) : nil
+        if line.namingID == nil { checkCommandTap(over: card, searching: searching) }
+        holdPutBackKey((inside || atUndoAnchor) && !typing && !GrabView.isShowingMenu && !Share.shared.isOpen)
+        holdPhotoKeys(over: typing ? nil : card)
+        holdSelectionKeys(inside && !typing && !GrabView.isShowingMenu && !Share.shared.isOpen)
         // Gaps left by discarded photos close once the pointer moves away.
         if !inside { line.closeGaps() }
 
         // A search keeps the line down until Escape or a click elsewhere.
-        let busy = pinned || searching || atUndoAnchor || GrabView.isDragging || GrabView.isShowingMenu || Share.shared.isOpen
+        let busy = pinned || typing || atUndoAnchor || GrabView.isDragging || GrabView.isShowingMenu || Share.shared.isOpen
             || line.pressedID != nil || now < peekUntil
         if inside || busy {
             awaySince = nil
@@ -942,6 +1039,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let local = panel.convertPoint(fromScreen: mouse)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
         let overPhoto = line.hitRects.values.contains { $0.insetBy(dx: -4, dy: -4).contains(flipped) }
+            || line.paperHitRects.values.contains { $0.contains(flipped) }
         if panel.ignoresMouseEvents == overPhoto {
             panel.ignoresMouseEvents = !overPhoto
         }
@@ -1028,8 +1126,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self?.line.clearSelection()
             },
             HotKey(Shortcut(keyCode: kVK_ANSI_C, modifiers: [.command], key: "c")) { [weak self] in
-                guard let line = self?.line else { return }
-                line.copy(line.selectedItems.map(\.id))
+                guard let self else { return }
+                self.commandTap.reset()
+                self.line.copy(self.line.selectedItems.map(\.id))
             },
         ].compactMap { $0 }
     }
@@ -1039,6 +1138,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let local = panel.convertPoint(fromScreen: mouse)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
         return line.hitRects.first { $0.value.contains(flipped) }?.key
+            ?? line.paperHitRects.first { $0.value.contains(flipped) }?.key
+    }
+
+    /// A bare Command tap over the same named card changes its visible face.
+    private func checkCommandTap(over id: UUID?, searching: Bool) {
+        guard panel.isVisible, NSApp.modalWindow == nil, (NSApp.keyWindow == nil || searching),
+              !GrabView.isShowingMenu, !GrabView.isDragging, !Share.shared.isOpen else {
+            commandTap.reset()
+            return
+        }
+        let named = id.flatMap { id in
+            line.items.first { $0.id == id && $0.canHaveName && $0.customName != nil }?.id
+        }
+        if let id = commandTap.poll(over: named) { line.toggleNameFace(id) }
     }
 
     /// Space opens Quick Look, and closes it again if it is already open.
@@ -1119,6 +1232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// From the menu the line is usually up, so it comes down for a moment
     /// to show the photos going back.
     private func putBack() {
+        commandTap.reset()
         if !isRevealed {
             panel.placeOnScreen()
             updateCapacity()

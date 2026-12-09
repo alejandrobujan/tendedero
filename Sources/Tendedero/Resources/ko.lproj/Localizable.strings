@@ -80,6 +80,12 @@
 /* Pinning and holding photos */
 "Pin" = "고정하기";
 "Unpin" = "고정 해제";
+"Add Annotation…" = "주석 추가…";
+"Edit Annotation…" = "주석 편집…";
+"Remove Annotation" = "주석 삭제";
+"Annotation" = "주석";
+"Save" = "저장";
+"Cancel" = "취소";
 "Hold" = "손에 들기";
 "Hang back" = "줄에 돌려놓기";
 "Hang everything back" = "모두 줄에 돌려놓기";

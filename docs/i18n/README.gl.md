@@ -49,9 +49,9 @@ Leva o punteiro ao centro da barra de menús e a corda baixa. Apártao e desapar
 
 | | |
 |:--|:--|
-| Clic | Cópiaa. Unha nota copia o seu texto, co formato que tiña. |
+| Clic | Fai clic na etiqueta de papel para copiar a anotación ou na tarxeta orixinal para copiar o seu contido. Unha nota copia o seu texto, co formato que tiña. |
 | Manter premido | Ábrea en Marcación. Unha nota ábrese para editala. |
-| Dobre clic | Ábrea en Vista Previa. Unha ligazón ábrese no navegador. |
+| Dobre clic | Un elemento cunha anotación ábrese en Vista Rápida coa anotación e o seu contido orixinal. Os demais ábrense en Vista Previa e as ligazóns no navegador. |
 | Clic forte | Bótalle unha ollada con Vista Rápida. |
 | Arrastrar a unha app | Envía unha copia, e a captura segue pendurada. |
 | Arrastrar a un cartafol | Queda alí e sae da corda. |
@@ -62,6 +62,7 @@ Leva o punteiro ao centro da barra de menús e a corda baixa. Apártao e desapar
 | <kbd>⌫</kbd> co punteiro nunha foto | Sóltaa, como o seu botón da esquina. |
 | Clic dereito e Compartir | Envíaa por AirDrop, Mensaxes, Mail e máis, e a captura segue pendurada. |
 | Clic dereito e Fixar | Gárdaa: pendura á esquerda do nó cunha pinza gris espacial e ningunha captura nova a empurra. |
+| Preme e solta só <kbd>⌘</kbd> co punteiro sobre un elemento cunha anotación | Alterna entre a vista previa orixinal e a etiqueta de papel coa anotación. |
 | Clic dereito e Suxeitar | Quítaa da corda e tena diante mentres traballas. Unha nota suxeita é texto que podes seleccionar. |
 | No Finder, clic dereito nunha imaxe ou nun ficheiro de texto e Pendurar en Tendedero | Pendúrao na corda, fixado. |
 | Deixar o punteiro nunha foto, con Ampliar ao pasar o punteiro activado | Míraa máis grande no centro da pantalla. |

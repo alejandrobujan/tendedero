@@ -80,6 +80,12 @@
 /* Pinning and holding photos */
 "Pin" = "Épingler";
 "Unpin" = "Désépingler";
+"Add Annotation…" = "Ajouter une annotation…";
+"Edit Annotation…" = "Modifier l’annotation…";
+"Remove Annotation" = "Supprimer l’annotation";
+"Annotation" = "Annotation";
+"Save" = "Enregistrer";
+"Cancel" = "Annuler";
 "Hold" = "Garder en main";
 "Hang back" = "Remettre sur la corde";
 "Hang everything back" = "Tout remettre sur la corde";

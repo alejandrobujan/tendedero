@@ -78,6 +78,12 @@
 /* Pinning and holding photos */
 "Pin" = "Ghim";
 "Unpin" = "Bỏ ghim";
+"Add Annotation…" = "Thêm chú thích…";
+"Edit Annotation…" = "Sửa chú thích…";
+"Remove Annotation" = "Xóa chú thích";
+"Annotation" = "Chú thích";
+"Save" = "Lưu";
+"Cancel" = "Hủy";
 "Hold" = "Giữ trên tay";
 "Hang back" = "Treo lại lên dây";
 "Hang everything back" = "Treo lại tất cả lên dây";

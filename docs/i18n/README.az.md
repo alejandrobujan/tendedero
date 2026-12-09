@@ -49,9 +49,9 @@ Göstəricini menyu panelinin ortasında saxlayın, ip aşağı enir. Uzaqlaşd�
 
 | | |
 |:--|:--|
-| Klik | Kopyalayır. Qeyd mətnini formatı ilə birlikdə kopyalayır. |
+| Klik | Şərh kağızına kliklədikdə şərhin mətni, orijinal karta kliklədikdə isə kartın məzmunu kopyalanır. Qeydin mətni formatı qorunaraq kopyalanır. |
 | Basıb saxlamaq | Markup-da açır. Qeyd redaktə üçün açılır. |
-| İki dəfə klik | Preview-da açır. Keçid brauzerinizdə açılır. |
+| İki dəfə klik | Şərhi olan element Quick Look-da şərhi və orijinal məzmunu ilə açılır. Şərh olmadıqda keçidlər brauzerinizdə, digər elementlər isə Preview-da açılır. |
 | Güclü klik | Quick Look ilə tez baxış. |
 | Proqrama sürükləmək | Surətini göndərir. Şəkil ipdə qalır. |
 | Qovluğa sürükləmək | Orada saxlanır və ipdən çıxır. |
@@ -62,6 +62,7 @@ Göstəricini menyu panelinin ortasında saxlayın, ip aşağı enir. Uzaqlaşd�
 | Göstərici şəklin üstündəykən <kbd>⌫</kbd> | Küncdəki düyməsi kimi buraxın. |
 | Sağ klik, Paylaş | AirDrop, Mesajlar, Mail və digərləri ilə göndərir. Şəkil ipdə qalır. |
 | Sağ klik, Bərkit | Saxlayın: düyünün solunda kosmik boz sancaqla asılır və yeni ekran şəkilləri onu itələmir. |
+| Göstərici şərhi olan elementin üzərindəykən yalnız <kbd>⌘</kbd> düyməsini qısa basıb buraxın | İlkin önizləmə ilə şərh kağızı arasında keçid edir. |
 | Sağ klik, Əldə saxla | İpdən götürün və işləyərkən qarşınızda saxlayın. Əldə saxlanan qeydin mətnini seçmək olar. |
 | Finder-də şəklə və ya mətn faylına sağ klik, Tendedero-ya as | Onu ipə bərkidilmiş halda asın. |
 | Üzərinə gəldikdə böyüt aktiv olanda göstəricini şəklin üstündə saxlamaq | Şəkli ekranın ortasında daha böyük görürsünüz. |

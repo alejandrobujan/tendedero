@@ -1,4 +1,5 @@
 import AppKit
+import Quartz
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -32,13 +33,14 @@ struct CheckFailed: Error { let message: String }
         RunLoop.main.run(until: Date().addingTimeInterval(seconds))
     }
 
-    func png(_ name: String, in folder: URL? = nil, red: CGFloat = 0.3) throws -> URL {
+    func png(_ name: String, in folder: URL? = nil, red: CGFloat = 0.3,
+             width: Int = 240, height: Int = 140) throws -> URL {
         let url = (folder ?? root).appendingPathComponent(name)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let context = CGContext(data: nil, width: 240, height: 140, bitsPerComponent: 8, bytesPerRow: 0,
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         context.setFillColor(CGColor(red: red, green: 0.5, blue: 0.8, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: 240, height: 140))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let output = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
         CGImageDestinationAddImage(output, context.makeImage()!, nil)
         guard CGImageDestinationFinalize(output) else { throw CheckFailed(message: "Could not write fixture") }
@@ -78,8 +80,8 @@ struct CheckFailed: Error { let message: String }
         return view
     }
 
-    func click(_ view: GrabView, shift: Bool = false, count: Int = 1) {
-        let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+    func click(_ view: GrabView, at local: NSPoint? = nil, shift: Bool = false, count: Int = 1) {
+        let point = view.convert(local ?? NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: shift ? [.shift] : [],
                                           timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: view.window?.windowNumber ?? 0,
@@ -103,6 +105,10 @@ struct CheckFailed: Error { let message: String }
     func run() throws {
         Inbox.folder = root.appendingPathComponent("inbox", isDirectory: true)
         try checkWindowReattachment()
+        try checkNames()
+        try checkPaperLayouts()
+        try checkNameUndo()
+        try checkCommandTap()
         let a = try png("A.png"), b = try png("B.png", red: 0.7), c = try png("C.png", red: 0.9)
         let line = line()
         let aID = line.hang(a, quietly: true)!, bID = line.hang(b, quietly: true)!, cID = line.hang(c, quietly: true)!
@@ -586,19 +592,392 @@ struct CheckFailed: Error { let message: String }
                   "Undo after copy watcher callbacks preserves the original and restores exactly one card")
     }
 
+    func checkNames() throws {
+        _ = line()
+        let photo = try png("Named photo.png")
+        try FileManager.default.createDirectory(at: NoteFolder.url, withIntermediateDirectories: true)
+        let note = NoteFolder.url.appendingPathComponent("Named note.txt")
+        let original = "Original text\nAnother line"
+        try original.write(to: note, atomically: true, encoding: .utf8)
+        UserDefaults.standard.set([photo.path, note.path], forKey: "pegged")
+        UserDefaults.standard.set([photo.path], forKey: "kept")
+        let line = Line(pasteboard: pasteboard)
+        try check(line.items.map(\.kept) == [true, false] && line.items.allSatisfy { $0.customName == nil },
+                  "Pinned and unpinned items from older preferences restore without names")
+        let photoID = line.items[0].id, noteID = line.items[1].id
+        line.revealed = true
+        show(line)
+        let addMenu = try grab(note).menuProvider()
+        try check(addMenu.items.contains { $0.title == "Add Annotation…" && $0.isEnabled },
+                  "An unpinned card's native menu offers Add Annotation")
+        line.setName("Landscape", for: photoID)
+        line.setName("  Répro steps  ", for: noteID)
+        try check(!line.items[1].kept && line.items[1].customName == "Répro steps"
+                  && line.items.map(\.visibleName) == ["Landscape", "Répro steps"],
+                  "Naming pinned and unpinned cards shows the paper without changing their pin states")
+        line.query = "REPRO original"
+        try check(line.shown.map(\.id) == [noteID], "Search can find terms across a name and its original text")
+        line.copy(noteID)
+        let contentCopy = pasteboard.string(forType: .string)
+        line.toggleNameFace(noteID)
+        try check(line.items[0].visibleName == "Landscape" && line.items[1].visibleName == nil && line.shown.map(\.id) == [noteID],
+                  "Pinned and unpinned cards face out independently and stay searchable on either face")
+        line.copy(noteID)
+        try check(contentCopy == original && pasteboard.string(forType: .string) == original,
+                  "Copy commands read the same original text from both faces")
+        line.copyName(noteID)
+        try check(pasteboard.string(forType: .string) == "Répro steps" && copiedURLs.isEmpty
+                  && pasteboard.data(forType: selfCopyType) != nil && line.copiedIDs == [noteID],
+                  "Copying the annotation writes just the custom name and marks it as a Tendedero copy")
+
+        line.query = ""
+        line.toggleNameFace(photoID)
+        pump(0.55)
+        let rear = try grab(photo)
+        let frameEdge = NSPoint(x: rear.cardBounds.maxX - Frame.inset / 2, y: rear.cardBounds.midY)
+        click(rear, at: frameEdge)
+        pump(NSEvent.doubleClickInterval + 0.15)
+        try check(copiedURLs == [photo] && pasteboard.data(forType: .png) != nil,
+                  "Clicking the original card's glass border copies the original image")
+        guard let rearLayout = rear.clickLayout,
+              let peekX = stride(from: rear.cardBounds.width + 0.5, to: rear.bounds.width, by: 0.5)
+                .first(where: { rearLayout.copiesName(at: CGPoint(x: $0, y: rear.cardBounds.height / 2)) }) else {
+            throw CheckFailed(message: "The paper edge extends past the photo's clickable bounds")
+        }
+        try check(!rearLayout.contains(CGPoint(x: peekX, y: 5)),
+                  "The paper does not create a click target above its exposed edge")
+        try check(!rearLayout.contains(CGPoint(x: rear.cardBounds.width + 7, y: rear.cardBounds.height / 2)),
+                  "Only a narrow strip of paper extends beyond the glass frame")
+        click(rear, at: NSPoint(x: peekX, y: rear.bounds.midY))
+        pump(NSEvent.doubleClickInterval + 0.15)
+        try check(pasteboard.string(forType: .string) == "Landscape" && copiedURLs.isEmpty,
+                  "Clicking just the exposed rear paper copies its name")
+
+        line.toggleNameFace(photoID)
+        pump(0.57)
+        let front = try grab(photo)
+        click(front, at: NSPoint(x: front.cardBounds.midX, y: front.bounds.midY))
+        pump(NSEvent.doubleClickInterval + 0.15)
+        try check(pasteboard.string(forType: .string) == "Landscape" && copiedURLs.isEmpty,
+                  "Clicking the paper face copies its name")
+        let bottomY = front.isFlipped ? front.bounds.maxY - 5 : front.bounds.minY + 5
+        click(front, at: NSPoint(x: front.cardBounds.midX, y: bottomY))
+        pump(NSEvent.doubleClickInterval + 0.15)
+        try check(copiedURLs == [photo] && pasteboard.data(forType: .png) != nil,
+                  "Clicking the visible photo around the front paper copies the original image")
+        line.toggleNameFace(photoID)
+
+        line.setName("After change", for: noteID)
+        try check(line.items[1].customName == "After change" && line.items[1].visibleName == nil,
+                  "Editing a name while the original faces out keeps that face visible")
+        let namedPreview: any QLPreviewItem = QuickLook.Item(url: note, name: line.items[1].customName)
+        let originalPreview: any QLPreviewItem = QuickLook.Item(url: note, name: nil)
+        try check(namedPreview.previewItemURL == note && (namedPreview.previewItemTitle ?? nil) == "After change"
+                  && originalPreview.previewItemURL == note && (originalPreview.previewItemTitle ?? nil) == nil,
+                  "Quick Look previews the original file with its custom name regardless of the displayed face")
+        line.toggleNameFace(noteID)
+        let restored = Line(pasteboard: pasteboard)
+        try check(restored.items[0].customName == "Landscape" && restored.items[0].visibleName == nil
+                  && !restored.items[1].kept && restored.items[1].visibleName == "After change",
+                  "Reload restores the edited name and face of an unpinned card")
+        let restoredID = restored.items[1].id
+        restored.pin(restoredID)
+        try check(restored.items[1].kept && restored.items[1].visibleName == "After change",
+                  "Pinning preserves the named face")
+        restored.unpin(restoredID)
+        try check(!restored.items[1].kept && restored.items[1].visibleName == "After change",
+                  "Unpinning preserves the name and visible face")
+        restored.putBack()
+        try check(restored.items[1].kept && restored.items[1].visibleName == "After change",
+                  "Undoing unpin restores the pin and preserves the named face")
+        restored.unpin(restoredID)
+        restored.revealed = true
+        show(restored)
+        let editMenu = try grab(note).menuProvider()
+        try check(editMenu.items.contains { $0.title == "Edit Annotation…" && $0.isEnabled },
+                  "A named unpinned card's native menu offers Edit Annotation")
+        let originalIDs = restored.items.map(\.id)
+        var fallingPaper: [Pegged] = []
+        var nameAtStartOfFall: String?
+        var fallingPhotos: [UUID] = []
+        restored.onNameWillFall = { [weak restored] paper in
+            fallingPaper.append(paper)
+            nameAtStartOfFall = restored?.items.first { $0.id == paper.id }?.customName
+        }
+        restored.onFall = { fallingPhotos.append($0.id) }
+        try fire("Remove Annotation", in: editMenu)
+        try check(fallingPaper.count == 1 && fallingPaper[0].id == restoredID
+                  && fallingPaper[0].visibleName == "After change" && nameAtStartOfFall == "After change",
+                  "Remove Annotation animates the paper once with its previous title and front face")
+        try check(fallingPhotos.isEmpty && restored.items.map(\.id) == originalIDs
+                  && restored.items.allSatisfy { !$0.falling } && restored.items[1].url == note,
+                  "Removing a name leaves the original card and its neighbour hanging in their places")
+        let afterRemoval = Line(pasteboard: pasteboard)
+        afterRemoval.query = "After change"
+        try check(afterRemoval.items[1].visibleName == nil && afterRemoval.items[1].customName == nil && afterRemoval.shown.isEmpty,
+                  "Removing a name returns to the original face and clears the name from storage and search")
+    }
+
+    func checkPaperLayouts() throws {
+        let wide = try png("Wide fixed paper.png", width: 320, height: 115)
+        let narrow = try png("Narrow fixed paper.png", width: 70, height: 260)
+        let line = line()
+        let wideID = line.hang(wide, quietly: true)!, narrowID = line.hang(narrow, quietly: true)!
+        line.pin(wideID, quietly: true)
+        show(line)
+        // Measure the resting card frames after the initial hanging spring.
+        pump(2.8)
+
+        func slots() -> [CGFloat] {
+            let width = window.contentView!.bounds.width
+            return line.shown.indices.map {
+                Layout.x(index: $0, count: line.shown.count, width: width, visible: line.visibleCount,
+                         scroll: line.scroll, pinned: line.pinnedLead)
+            }
+        }
+        let ids = line.shown.map(\.id), positions = slots(), originalFrames = line.hitRects
+        func preservesFrames(_ frames: [UUID: CGRect]) -> Bool {
+            frames.count == 2 && frames.allSatisfy { id, before in
+                guard let after = line.hitRects[id] else { return false }
+                return abs(before.minX - after.minX) < 0.5 && abs(before.minY - after.minY) < 0.5
+                    && abs(before.width - after.width) < 0.5 && abs(before.height - after.height) < 0.5
+            }
+        }
+
+        line.setName("Panorama", for: wideID)
+        line.setName("Portrait", for: narrowID)
+        pump(0.6)
+        guard let wideLayout = try grab(wide).clickLayout, let narrowLayout = try grab(narrow).clickLayout else {
+            throw CheckFailed(message: "Named cards report their paper layouts")
+        }
+        try check(wideLayout.photoSize.width > narrowLayout.photoSize.width
+                  && wideLayout.paperSize == Layout.namePaperSize && narrowLayout.paperSize == wideLayout.paperSize,
+                  "Wide and narrow originals use the same paper size")
+        try check(line.shown.map(\.id) == ids && slots() == positions,
+                  "Adding names leaves the original rope slots and order unchanged")
+        try check(narrowLayout.cardSize.width == narrowLayout.photoSize.width + Frame.inset * 2
+                  && narrowLayout.cardSize.width < narrowLayout.paperSize.width
+                  && wideLayout.cardSize.height == wideLayout.photoSize.height + Frame.inset * 2
+                  && wideLayout.cardSize.height < wideLayout.paperSize.height,
+                  "Narrow and shallow originals keep photo-sized frames beside their fixed-size papers")
+        try check(preservesFrames(originalFrames), "Adding names leaves the original photo frames unchanged")
+        let narrowY = narrowLayout.paperHitRect.midY
+        let narrowLeft = CGPoint(x: -8, y: narrowY)
+        let narrowRight = CGPoint(x: narrowLayout.cardSize.width + 8, y: narrowY)
+        let narrowCenter = CGPoint(x: narrowLayout.cardSize.width / 2, y: narrowY)
+        let wideBottom = CGPoint(x: wideLayout.cardSize.width / 2, y: wideLayout.cardSize.height + 6)
+        try check(narrowLayout.copiesName(at: narrowLeft) && narrowLayout.copiesName(at: narrowRight)
+                  && wideLayout.copiesName(at: wideBottom),
+                  "The front paper can extend from both sides of a narrow image or below a shallow image")
+
+        line.toggleNameFace(wideID)
+        line.toggleNameFace(narrowID)
+        pump(0.6)
+        try check(line.shown.map(\.id) == ids && slots() == positions,
+                  "Flipping the full-size papers leaves the original rope slots and order unchanged")
+        try check(preservesFrames(originalFrames), "Flipping the full-size papers leaves the original photo frames unchanged")
+        guard let narrowRear = try grab(narrow).clickLayout, let wideRear = try grab(wide).clickLayout else {
+            throw CheckFailed(message: "Original faces report their paper layouts too")
+        }
+        try check(narrowRear.paperHitRect == narrowLayout.paperHitRect && narrowRear.inputBounds == narrowLayout.inputBounds
+                  && wideRear.paperHitRect == wideLayout.paperHitRect && wideRear.inputBounds == wideLayout.inputBounds,
+                  "Oversized papers have the same bounds on both faces")
+        try check(narrowRear.copiesName(at: narrowLeft) && narrowRear.copiesName(at: narrowRight)
+                  && wideRear.copiesName(at: wideBottom),
+                  "The rear paper still has its own click target everywhere it extends past the original")
+        try check(narrowRear.contains(narrowCenter) && !narrowRear.copiesName(at: narrowCenter)
+                  && narrowLayout.copiesName(at: narrowCenter),
+                  "The layer facing out receives clicks where the paper and photo overlap")
+
+        // Copy feedback nudges the card, so click only after comparing resting frames.
+        func clickAtCardPoint(_ point: CGPoint) throws {
+            let card = try grab(narrow)
+            let local = NSPoint(x: card.cardBounds.minX + point.x,
+                                y: card.isFlipped ? card.cardBounds.minY + point.y : card.cardBounds.maxY - point.y)
+            guard card.hitTest(card.convert(local, to: card.superview)) === card else {
+                throw CheckFailed(message: "The native card must accept clicks on either visible layer")
+            }
+            click(card, at: local)
+            pump(NSEvent.doubleClickInterval + 0.15)
+        }
+        try clickAtCardPoint(narrowCenter)
+        try check(copiedURLs == [narrow] && pasteboard.data(forType: .png) != nil,
+                  "Clicking the narrow image in front copies the original PNG")
+        for point in [narrowLeft, narrowRight] {
+            try clickAtCardPoint(point)
+            try check(pasteboard.string(forType: .string) == "Portrait" && copiedURLs.isEmpty,
+                      "Clicking an exposed side of the rear paper copies its name")
+        }
+
+        line.toggleNameFace(narrowID)
+        pump(0.6)
+        try clickAtCardPoint(narrowLeft)
+        try check(pasteboard.string(forType: .string) == "Portrait" && copiedURLs.isEmpty,
+                  "Clicking the portion of the front paper that extends past the narrow image copies its name")
+
+        // The portrait's front paper sits under the corner control. Its
+        // visible area outside the button must still copy the name.
+        let paperBesideCorner = CGPoint(x: 2, y: 25)
+        let cornerCenter = CGPoint(x: 13, y: 13)
+        try check(narrowLayout.copiesName(at: paperBesideCorner) && narrowLayout.copiesName(at: cornerCenter),
+                  "Both corner points overlap the front paper")
+        pasteboard.clearContents()
+        try clickAtCardPoint(paperBesideCorner)
+        try check(pasteboard.string(forType: .string) == "Portrait" && line.items.contains { $0.id == narrowID && !$0.falling },
+                  "Clicking front paper outside the corner button copies its name and keeps the card")
+
+        pasteboard.clearContents()
+        let beforeCorner = pasteboard.changeCount
+        try clickAtCardPoint(cornerCenter)
+        try check(line.items.contains { $0.id == narrowID && $0.falling } && pasteboard.changeCount == beforeCorner,
+                  "Clicking the corner button over the front paper still takes the card down")
+
+        let movingCard = GrabView(frame: CGRect(origin: .zero, size: narrowLayout.inputBounds.size))
+        var originalCopies = 0
+        var nameCopies = 0
+        movingCard.onClick = { originalCopies += 1 }
+        movingCard.onCopyName = { nameCopies += 1 }
+        movingCard.updateClickLayout(narrowLayout, reduceMotion: true)
+        click(movingCard)
+        pump(NSEvent.doubleClickInterval + 0.15)
+        try check(originalCopies == 0 && nameCopies == 0,
+                  "A click while the reduced-motion paper attaches does not copy either face")
+
+        movingCard.updateClickLayout(narrowRear, reduceMotion: true)
+        // Wait for the reduced-motion crossfade, which ends sooner than the full turn.
+        pump(0.22)
+        click(movingCard)
+        pump(NSEvent.doubleClickInterval + 0.15)
+        try check(originalCopies == 1 && nameCopies == 0,
+                  "A click after the reduced-motion crossfade copies the exposed original")
+    }
+
+    func checkNameUndo() throws {
+        let line = line()
+        let photo = try png("Undo name photo.png")
+        let neighbour = try png("Undo name neighbour.png")
+        let photoID = line.hang(photo, quietly: true)!
+        let neighbourID = line.hang(neighbour, quietly: true)!
+        var fallingPaper: [Pegged] = []
+        line.onNameWillFall = { fallingPaper.append($0) }
+        line.setName("  \n ", for: photoID)
+        line.setName(nil, for: photoID)
+        try check(!line.canPutBack && fallingPaper.isEmpty, "An empty or missing name neither falls nor creates an undo step")
+
+        line.setName("Repro steps", for: photoID)
+        line.pin(neighbourID, quietly: true)
+        line.setName("Expected result", for: photoID)
+        line.setName(" Expected result ", for: photoID)
+        line.toggleNameFace(photoID)
+        line.setName(nil, for: photoID)
+        line.setName(nil, for: photoID)
+        try check(fallingPaper.map(\.customName) == ["Expected result"] && fallingPaper.first?.visibleName == nil,
+                  "Removing a rear paper animates it once and ignores further removal requests")
+        line.query = "Expected result"
+        try check(line.shown.isEmpty, "Removing the name immediately removes it from search")
+        line.putBack()
+        try check(line.shown.map(\.id) == [photoID] && line.shown.first?.customName == "Expected result"
+                  && line.shown.first?.visibleName == nil,
+                  "Undoing Remove Annotation restores the last name, original-facing card and search match")
+        line.putBack()
+        line.query = "Repro steps"
+        try check(line.shown.map(\.id) == [photoID] && line.shown.first?.visibleName == "Repro steps",
+                  "Undoing Edit Annotation restores the previous text and face without a step for a flip or unchanged name")
+        try check(fallingPaper.map(\.customName) == ["Expected result"],
+                  "Undo that restores an existing name does not trigger a falling paper")
+        let reloaded = Line(pasteboard: pasteboard)
+        try check(reloaded.items.first(where: { $0.url == photo })?.visibleName == "Repro steps",
+                  "Undo writes the restored name and face to disk")
+
+        line.putBack()
+        try check(line.items.map(\.id) == [photoID, neighbourID] && line.items.allSatisfy { !$0.kept }
+                  && line.shown.map(\.id) == [photoID],
+                  "Undoing a pin between name edits restores the order and leaves the name intact")
+        line.toggleNameFace(photoID)
+        line.putBack()
+        try check(line.items[0].customName == nil && line.items[0].visibleName == nil
+                  && line.shown.isEmpty && !line.canPutBack,
+                  "Undoing Add Annotation clears the name, restores the original face and exhausts the history")
+        try check(fallingPaper.map(\.customName) == ["Expected result", "Repro steps"]
+                  && fallingPaper.allSatisfy { $0.visibleName == nil },
+                  "Undoing Add Annotation animates the paper from behind the original after it was flipped")
+        line.copy(photoID)
+        try check(copiedURLs == [photo] && pasteboard.data(forType: .png) != nil,
+                  "Undoing a name keeps the original photo available to copy")
+
+        line.setName("Restore this card", for: photoID)
+        line.discard(photoID, quietly: true)
+        line.putBack()
+        let restored = line.items.first { !$0.falling && $0.url == photo }
+        try check(restored?.visibleName == "Restore this card", "Undoing Take Down restores the card and its note")
+        line.putBack()
+        try check(line.items.contains { !$0.falling && $0.url == photo && $0.customName == nil }
+                  && !line.canPutBack, "The restored card can still undo its earlier Add Annotation")
+
+        let restoredID = restored!.id
+        line.pin(neighbourID, quietly: true)
+        line.setName("Expired name", for: restoredID)
+        line.drop(restoredID, quietly: true)
+        let replacementID = line.hang(photo, quietly: true)!
+        line.putBack()
+        try check(line.items.contains { $0.id == replacementID && $0.customName == nil }
+                  && line.items.allSatisfy { !$0.kept } && !line.canPutBack,
+                  "An expired name step skips a newly hung card at the same path and reaches the prior pin undo")
+    }
+
     /// A replacement Space window attaches the hosting view before restoring
     /// its width. A pinned knot may then sit beyond the temporary right edge.
+    func checkCommandTap() throws {
+        let first = UUID()
+        let second = UUID()
+        var tap = PressAndRelease()
+        let quiet: [UInt32] = [3, 8]
+        let chord: [UInt32] = [4, 8]
+
+        try check(CommandTap.Modifiers(.maskAlphaShift) == .none,
+                  "Caps Lock alone does not start a Command tap")
+        try check(CommandTap.Modifiers([.maskCommand, .maskAlphaShift]) == .command,
+                  "Caps Lock can stay on during a bare Command tap")
+        try check(CommandTap.Modifiers([.maskCommand, .maskShift]) == .other,
+                  "Command with Shift is a chord")
+        try check(tap.release(over: first, time: 1, activity: quiet) == nil,
+                  "Command release cannot flip a card without a press")
+        tap.press(over: first, time: 1, activity: quiet, alone: true)
+        try check(tap.release(over: first, time: 1.08, activity: quiet) == first,
+                  "bare Command flips on release over the same card")
+        try check(tap.release(over: first, time: 1.09, activity: quiet) == nil,
+                  "release uses the pending press only once")
+        tap.press(over: second, time: 2, activity: quiet, alone: true)
+        try check(tap.release(over: first, time: 2.08, activity: quiet) == nil,
+                  "Command released over another card leaves both faces alone")
+        tap.press(over: first, time: 3, activity: quiet, alone: true)
+        try check(tap.release(over: nil, time: 3.08, activity: quiet) == nil,
+                  "Command released off the card leaves its face alone")
+        tap.press(over: first, time: 4, activity: quiet, alone: true)
+        try check(tap.release(over: first, time: 4.40, activity: quiet) == nil,
+                  "holding Command is not a tap")
+        tap.press(over: first, time: 5, activity: quiet, alone: true)
+        try check(tap.release(over: first, time: 5.08, activity: chord) == nil,
+                  "another key or click cancels a pending flip")
+        tap.press(over: first, time: 6, activity: quiet, alone: false)
+        try check(tap.release(over: first, time: 6.08, activity: quiet) == nil,
+                  "an already held key or mouse button prevents a Command tap")
+    }
+
     func checkWindowReattachment() throws {
         let line = line()
         Line.keepOnLine = 100
         for i in 0..<9 {
             let id = line.hang(try png("Reattach-\(i).png"), quietly: true)!
             if i < 6 { line.pin(id, quietly: true) }
+            line.setName("Annotation \(i)", for: id)
         }
         show(line)
         // Only cards on screen take clicks; those scrolled out of view have no
         // hit region, before or after.
         let onScreen = line.hitRects.count
+        try check(Set(line.paperHitRects.keys) == Set(line.hitRects.keys),
+                  "Clipped cards and their annotations do not intercept clicks")
         let content = window.contentView!
         window.contentView = NSView()
         let replacement = LinePanel(content: content)
@@ -609,6 +988,8 @@ struct CheckFailed: Error { let message: String }
                   "Reattaching a scrolling line preserves all photos and pins without crashing")
         try check(onScreen > 0 && onScreen < 9 && line.hitRects.count == onScreen,
                   "Cards on screen regain hit regions after the window width is restored")
+        try check(Set(line.paperHitRects.keys) == Set(line.hitRects.keys),
+                  "Only on-screen annotations regain hit regions after reattachment")
         replacement.orderOut(nil)
     }
 

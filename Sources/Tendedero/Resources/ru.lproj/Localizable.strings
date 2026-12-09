@@ -82,6 +82,12 @@
 /* Pinning and holding photos */
 "Pin" = "Закрепить";
 "Unpin" = "Открепить";
+"Add Annotation…" = "Добавить аннотацию…";
+"Edit Annotation…" = "Изменить аннотацию…";
+"Remove Annotation" = "Удалить аннотацию";
+"Annotation" = "Аннотация";
+"Save" = "Сохранить";
+"Cancel" = "Отмена";
 "Hold" = "Удержать";
 "Hang back" = "Повесить обратно";
 "Hang everything back" = "Повесить всё обратно";

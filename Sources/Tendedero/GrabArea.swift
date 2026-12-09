@@ -14,14 +14,18 @@ import SwiftUI
 struct GrabArea: NSViewRepresentable {
     let item: Pegged
     let line: Line
+    var clickLayout: CardClickLayout? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> GrabView {
         let view = GrabView()
+        view.clickLayout = clickLayout
         configure(view)
         return view
     }
 
     func updateNSView(_ view: GrabView, context: Context) {
+        view.updateClickLayout(clickLayout, reduceMotion: reduceMotion)
         configure(view)
     }
 
@@ -32,7 +36,8 @@ struct GrabArea: NSViewRepresentable {
         view.url = item.url
         view.dragImage = item.thumb
         view.isHeld = item.held
-        view.toolTip = L("Shift-click to select photos")
+        let selectionHint = L("Shift-click to select photos")
+        view.toolTip = item.visibleName.map { $0 + "\n" + selectionHint } ?? selectionHint
         view.onSelect = { line.toggleSelection(id) }
         // Pressing a selected photo keeps the selection, so it can be
         // dragged as a group; a plain click on it clears it when released.
@@ -40,7 +45,8 @@ struct GrabArea: NSViewRepresentable {
         view.onPlainClick = { line.clearSelection() }
         view.onHangBack = { line.onHangBack?(id) }
         view.onClick = { line.copy(id) }
-        view.onDoubleClick = { line.open(id) }
+        view.onCopyName = { line.copyName(id) }
+        view.onDoubleClick = { line.openFromDoubleClick(id) }
         view.onDragStart = { line.draggingID = id }
         view.onDragEnd = {
             line.draggingID = nil
@@ -83,7 +89,7 @@ struct GrabArea: NSViewRepresentable {
             if let view, let url = view.url, let window = view.window {
                 // Sending it away is a section of its own.
                 menu.addItem(.separator())
-                let card = window.convertToScreen(view.convert(view.bounds, to: nil))
+                let card = window.convertToScreen(view.convert(view.cardBounds, to: nil))
                 // Once the menu has closed, so the panel opens on its own.
                 let share = ClosureMenuItem(L("Share…")) {
                     DispatchQueue.main.async { Share.shared.show(url, from: card) }
@@ -100,6 +106,7 @@ struct GrabArea: NSViewRepresentable {
             } else if item?.byHand == false {
                 menu.addItem(ClosureMenuItem(L("Unpin")) { line.unpin(id) })
             }
+            if let item { addNameItems(for: item, to: menu) }
             let inInbox = line.isInInbox(id)
             menu.addItem(saveToDesktopItem([id]))
             menu.addItem(.separator())
@@ -145,7 +152,7 @@ struct GrabArea: NSViewRepresentable {
         menu.addItem(ClosureMenuItem(L("Open")) { line.open(ids) })
         menu.addItem(ClosureMenuItem(L("Show in Finder")) { line.reveal(ids) })
         if let view, let window = view.window {
-            let card = window.convertToScreen(view.convert(view.bounds, to: nil))
+            let card = window.convertToScreen(view.convert(view.cardBounds, to: nil))
             menu.addItem(.separator())
             let share = ClosureMenuItem(L("Share…")) {
                 DispatchQueue.main.async { Share.shared.show(photos.map(\.url), from: card) }
@@ -160,6 +167,7 @@ struct GrabArea: NSViewRepresentable {
         if photos.contains(where: { $0.kept && !$0.byHand }) {
             menu.addItem(ClosureMenuItem(L("Unpin")) { line.unpin(ids) })
         }
+        if photos.count == 1, let item = photos.first { addNameItems(for: item, to: menu) }
         menu.addItem(saveToDesktopItem(ids))
         menu.addItem(.separator())
         let inInbox = photos.allSatisfy { !$0.kept && line.isInInbox($0.id) }
@@ -167,6 +175,19 @@ struct GrabArea: NSViewRepresentable {
         discard.isEnabled = line.canDiscard(ids)
         menu.addItem(discard)
         return menu
+    }
+
+    private func addNameItems(for item: Pegged, to menu: NSMenu) {
+        guard item.canHaveName else { return }
+        let id = item.id
+        let title = item.customName == nil ? L("Add Annotation…") : L("Edit Annotation…")
+        menu.addItem(ClosureMenuItem(title) {
+            // Let AppKit finish tracking the menu before moving focus to the field.
+            DispatchQueue.main.async { line.onEditName?(id) }
+        })
+        if item.customName != nil {
+            menu.addItem(ClosureMenuItem(L("Remove Annotation")) { line.setName(nil, for: id) })
+        }
     }
 
     /// Keep the action discoverable for a single photo too, and explain
@@ -191,6 +212,7 @@ final class GrabView: NSView, NSDraggingSource {
 
     var url: URL?
     var dragImage: NSImage?
+    var clickLayout: CardClickLayout?
     /// Every photo that drags along with this one, when it is selected with
     /// others. Empty for a drag of its own.
     var dragGroup: () -> [(URL, NSImage)] = { [] }
@@ -202,6 +224,7 @@ final class GrabView: NSView, NSDraggingSource {
     var onPlainPress: () -> Void = {}
     var onPlainClick: () -> Void = {}
     var onClick: () -> Void = {}
+    var onCopyName: () -> Void = {}
     var onDoubleClick: () -> Void = {}
     var onDragStart: () -> Void = {}
     var onDragEnd: () -> Void = {}
@@ -213,6 +236,9 @@ final class GrabView: NSView, NSDraggingSource {
     var menuProvider: () -> NSMenu = { NSMenu() }
 
     private var downPoint: NSPoint?
+    private var downWasOnName = false
+    private var downWhilePaperMoves = false
+    private var paperMovesUntil: TimeInterval = 0
     private var startedDrag = false
     private var holdTimer: Timer?
     private var didLongPress = false
@@ -227,15 +253,52 @@ final class GrabView: NSView, NSDraggingSource {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    private var paperIsMoving: Bool { ProcessInfo.processInfo.systemUptime < paperMovesUntil }
+
+    func updateClickLayout(_ layout: CardClickLayout?, reduceMotion: Bool) {
+        if let layout, clickLayout?.nameFacesOut != layout.nameFacesOut {
+            let duration = clickLayout == nil
+                ? NamePaperMotion.attachDuration(reduceMotion: reduceMotion)
+                : NamePaperMotion.turnDuration(reduceMotion: reduceMotion)
+            paperMovesUntil = ProcessInfo.processInfo.systemUptime + duration
+        } else if layout == nil {
+            paperMovesUntil = 0
+        }
+        clickLayout = layout
+    }
+
+    /// The name may peek out past the card without widening drag previews.
+    var cardBounds: NSRect {
+        guard let clickLayout else { return bounds }
+        let y = isFlipped ? bounds.minY : bounds.maxY - clickLayout.cardSize.height
+        return NSRect(x: bounds.minX - clickLayout.inputBounds.minX, y: y,
+                      width: clickLayout.cardSize.width, height: clickLayout.cardSize.height)
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        if let clickLayout, !clickLayout.contains(cardPoint(convert(point, from: superview))) { return nil }
+        return super.hitTest(point)
+    }
+
+    private func cardPoint(_ local: NSPoint) -> CGPoint {
+        let card = cardBounds
+        return CGPoint(x: local.x - card.minX, y: isFlipped ? local.y - card.minY : card.maxY - local.y)
+    }
+
     /// The discard cross drawn in the top left corner of the card. It is
     /// handled here because this view sits on top of the SwiftUI card.
     static let crossHitSize: CGFloat = 26
+    static let crossButtonSize: CGFloat = 20
 
     private func isInCross(_ event: NSEvent) -> Bool {
-        let p = convert(event.locationInWindow, from: nil)
-        let corner = NSRect(x: 0, y: isFlipped ? 0 : bounds.height - Self.crossHitSize,
-                            width: Self.crossHitSize, height: Self.crossHitSize)
-        return corner.contains(p)
+        let p = cardPoint(convert(event.locationInWindow, from: nil))
+        let corner = NSRect(x: 0, y: 0, width: Self.crossHitSize, height: Self.crossHitSize)
+        guard corner.contains(p) else { return false }
+        // Where the corner overlaps paper, the visible circle is the button.
+        if paperIsMoving || clickLayout?.copiesName(at: p) == true {
+            return hypot(p.x - corner.midX, p.y - corner.midY) <= Self.crossButtonSize / 2
+        }
+        return true
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -265,6 +328,8 @@ final class GrabView: NSView, NSDraggingSource {
             return
         }
         downPoint = event.locationInWindow
+        downWasOnName = clickLayout?.copiesName(at: cardPoint(convert(event.locationInWindow, from: nil))) == true
+        downWhilePaperMoves = paperIsMoving
         startedDrag = false
         didLongPress = false
         onPressChange(true)
@@ -348,12 +413,24 @@ final class GrabView: NSView, NSDraggingSource {
             if isInCross(event) { onDiscard() }
             return
         }
-        if downPoint != nil && !startedDrag && !didLongPress && event.clickCount == 1 {
+        let point = cardPoint(convert(event.locationInWindow, from: nil))
+        // The resting hit regions catch up once the sheets have settled.
+        if let downPoint, !startedDrag && !didLongPress && event.clickCount == 1,
+           !downWhilePaperMoves, !paperIsMoving {
+            let up = event.locationInWindow
+            let stayedAtPress = hypot(up.x - downPoint.x, up.y - downPoint.y) < 2
+            // The small press-in motion should not hide a paper edge out from
+            // under a click whose pointer stayed still.
+            let copyName = stayedAtPress ? downWasOnName : clickLayout?.copiesName(at: point) == true
+            guard stayedAtPress || clickLayout?.contains(point) != false else {
+                self.downPoint = nil
+                return
+            }
+            let copy = copyName ? onCopyName : onClick
             onPlainClick()
             // Waits as long as the system lets a second click count as a double click.
             Self.clickTimer?.invalidate()
-            // The copy goes ahead even if the line redraws this view meanwhile.
-            let copy = onClick
+            // Use the face clicked even if the line redraws this view meanwhile.
             let timer = Timer(timeInterval: NSEvent.doubleClickInterval, repeats: false) { _ in
                 MainActor.assumeIsolated {
                     Self.clickTimer = nil
@@ -410,10 +487,11 @@ final class GrabView: NSView, NSDraggingSource {
 
     /// The drag preview keeps the photo's aspect ratio inside the card.
     private func imageFrame() -> NSRect {
+        let bounds = cardBounds
         guard let size = dragImage?.size, size.width > 0, size.height > 0 else { return bounds }
         let scale = min(bounds.width / size.width, bounds.height / size.height)
         let w = size.width * scale, h = size.height * scale
-        return NSRect(x: (bounds.width - w) / 2, y: (bounds.height - h) / 2, width: w, height: h)
+        return NSRect(x: bounds.midX - w / 2, y: bounds.midY - h / 2, width: w, height: h)
     }
 }
 

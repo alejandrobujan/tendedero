@@ -78,7 +78,10 @@ final class SearchIndex {
 
     /// Whether an item has every word of the search, ignoring case, accents
     /// and width: "menu" finds "Menú".
-    func matches(_ url: URL, _ words: [String]) -> Bool {
+    func matches(_ url: URL, _ words: [String], customName: String?) -> Bool {
+        let name = customName.map(Self.fold)
+        let remaining = name.map { name in words.filter { !name.contains($0) } } ?? words
+        guard !remaining.isEmpty else { return true }
         let text: String
         if isText(url) {
             guard let note = Note.cached(url) else { return false }
@@ -88,7 +91,7 @@ final class SearchIndex {
         } else {
             text = entries[url.path]?.text ?? ""
         }
-        return words.allSatisfy { text.contains($0) }
+        return remaining.allSatisfy { text.contains($0) }
     }
 
     /// The words of a search, folded the same way as what is searched.

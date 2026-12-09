@@ -5,6 +5,11 @@ import os
 
 let log = Logger(subsystem: "app.tendedero.Tendedero", category: "line")
 
+fileprivate struct NameTag: Codable, Equatable {
+    let name: String
+    var facesOut: Bool
+}
+
 /// One screenshot hanging on the line.
 struct Pegged: Identifiable, Equatable {
     let id = UUID()
@@ -23,6 +28,10 @@ struct Pegged: Identifiable, Equatable {
     /// Hung from another app with Hang on Tendedero, rather than pinned
     /// from the photos that came and went. Always pinned.
     var byHand = false
+    fileprivate var nameTag: NameTag?
+    var canHaveName: Bool { !falling && !flying && !held }
+    var customName: String? { nameTag?.name }
+    var visibleName: String? { nameTag?.facesOut == true ? customName : nil }
     /// When the file was last written, as the card shows it. A newer date
     /// means it was edited in another app and the card is out of date.
     var modified: Date?
@@ -36,7 +45,8 @@ struct Pegged: Identifiable, Equatable {
     }
 
     static func == (a: Pegged, b: Pegged) -> Bool {
-        a.id == b.id && a.falling == b.falling && a.flying == b.flying && a.kept == b.kept && a.byHand == b.byHand && a.held == b.held && a.thumb === b.thumb
+        a.id == b.id && a.falling == b.falling && a.flying == b.flying && a.kept == b.kept
+            && a.byHand == b.byHand && a.held == b.held && a.thumb === b.thumb && a.nameTag == b.nameTag
     }
 }
 
@@ -51,6 +61,7 @@ final class Line: ObservableObject {
     private var copyGeneration = 0
     @Published var draggingID: UUID?
     @Published var pressedID: UUID?
+    @Published var namingID: UUID?
     /// Whether the line has slid down into view.
     @Published var revealed = false {
         didSet {
@@ -64,6 +75,7 @@ final class Line: ObservableObject {
     /// Card frames in window coordinates, reported by the views. The panel
     /// uses them to only catch clicks over photos and let the rest through.
     var hitRects: [UUID: CGRect] = [:]
+    var paperHitRects: [UUID: CGRect] = [:]
 
     var maxItems = 8
     /// How many photos fit across the screen. With Keep on line set, the
@@ -116,7 +128,7 @@ final class Line: ObservableObject {
     var shown: [Pegged] {
         let words = SearchIndex.words(query)
         guard !words.isEmpty else { return items }
-        return items.filter { $0.falling || search.matches($0.url, words) }
+        return items.filter { $0.falling || search.matches($0.url, words, customName: $0.customName) }
     }
 
     var shownCount: Int { shown.filter { !$0.falling }.count }
@@ -186,9 +198,11 @@ final class Line: ObservableObject {
     /// Called just before a photo starts falling, so the fall can be drawn
     /// over the whole screen.
     var onFall: ((Pegged) -> Void)?
+    var onNameWillFall: ((Pegged) -> Void)?
 
     /// Hold, from a photo's menu: the app takes it off the line.
     var onHold: ((UUID) -> Void)?
+    var onEditName: ((UUID) -> Void)?
     /// A click on a held photo's faded trace: it comes back.
     var onHangBack: ((UUID) -> Void)?
 
@@ -198,6 +212,7 @@ final class Line: ObservableObject {
         onFall?(items[i])
         items[i].falling = true
         hitRects[id] = nil
+        paperHitRects[id] = nil
         save()
         if !quietly { play("Pop", volume: 0.25) }
         lastFall = Date()
@@ -287,6 +302,12 @@ final class Line: ObservableObject {
         copyPhotos(actionItems(ids))
     }
 
+    func copyName(_ id: UUID) {
+        guard let item = items.first(where: { $0.id == id && !$0.falling }), let name = item.customName else { return }
+        putPlainTextOnClipboard(name)
+        flashCopied([item])
+    }
+
     private func copyPhotos(_ photos: [Pegged]) {
         guard !photos.isEmpty else { return }
         putOnClipboard(photos.map(\.url))
@@ -308,14 +329,19 @@ final class Line: ObservableObject {
     func copyPath(_ ids: [UUID]) {
         let photos = actionItems(ids)
         guard !photos.isEmpty else { return }
+        putPlainTextOnClipboard(photos.map { shellEscaped($0.url.path) }.joined(separator: " "))
+        flashCopied(photos)
+    }
+
+    private func putPlainTextOnClipboard(_ text: String) {
         let entry = NSPasteboardItem()
-        entry.setString(photos.map { shellEscaped($0.url.path) }.joined(separator: " "), forType: .string)
+        entry.setString(text, forType: .string)
         // Tendedero's own, so the text is not hung as a note.
         entry.setData(Data(), forType: selfCopyType)
         let pb = pasteboard
         pb.clearContents()
         pb.writeObjects([entry])
-        flashCopied(photos)
+        onClipboard = nil
     }
 
     private func shellEscaped(_ path: String) -> String {
@@ -384,8 +410,18 @@ final class Line: ObservableObject {
         putOnClipboard(onClipboard.urls.map { $0 == url ? moved : $0 })
     }
 
-    /// A double click: a copied link opens in the browser, anything else in
-    /// its app.
+    /// A double click previews a named card with its name, or opens the
+    /// original in its app as usual.
+    func openFromDoubleClick(_ id: UUID) {
+        guard let item = items.first(where: { $0.id == id && !$0.falling }) else { return }
+        if item.customName != nil {
+            quickLook(id)
+        } else {
+            open(id)
+        }
+    }
+
+    /// A copied link opens in the browser, anything else in its app.
     func open(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
         if isText(item.url), let link = Note.cached(item.url)?.link {
@@ -483,7 +519,8 @@ final class Line: ObservableObject {
             if soundOn && !quietly { Line.trashSound?.play() }
             drop(id, quietly: true)
             if let step, let index {
-                remember(TakenDown(url: item.url, index: index, trashed: trashed as URL?, kept: item.kept, byHand: item.byHand), in: step)
+                remember(TakenDown(url: item.url, index: index, trashed: trashed as URL?,
+                                   kept: item.kept, byHand: item.byHand, nameTag: item.nameTag, originalID: item.id), in: step)
             }
             return true
         } catch {
@@ -539,7 +576,8 @@ final class Line: ObservableObject {
             trash(id, quietly: quietly, step: step)
         } else if let item = items.first(where: { $0.id == id && !$0.falling }), let index = liveIndex(of: id) {
             drop(id, quietly: quietly)
-            remember(TakenDown(url: item.url, index: index, trashed: nil, kept: item.kept, byHand: item.byHand), in: step)
+            remember(TakenDown(url: item.url, index: index, trashed: nil,
+                               kept: item.kept, byHand: item.byHand, nameTag: item.nameTag, originalID: item.id), in: step)
         }
     }
 
@@ -626,7 +664,7 @@ final class Line: ObservableObject {
             desktopSaves[target.standardizedFileURL] = identity
             drop(id, quietly: true)
             remember(TakenDown(url: item.url, index: index, trashed: nil,
-                               kept: item.kept, byHand: item.byHand,
+                               kept: item.kept, byHand: item.byHand, nameTag: item.nameTag, originalID: item.id,
                                moved: copying ? nil : target, copied: copying ? target : nil,
                                copyIdentity: copying ? identity : nil), in: step)
         } catch {
@@ -674,7 +712,7 @@ final class Line: ObservableObject {
     func quickLook(_ id: UUID) {
         let live = items.filter { !$0.falling }
         guard let index = live.firstIndex(where: { $0.id == id }) else { return }
-        QuickLook.shared.show(live.map(\.url), at: index)
+        QuickLook.shared.show(live.map { QuickLook.Item(url: $0.url, name: $0.customName) }, at: index)
     }
 
     /// A file edited in another app shows the new version, on the line and
@@ -728,23 +766,29 @@ final class Line: ObservableObject {
 
     // MARK: Putting back
 
-    /// A photo before an undoable action: its file, position, pin state,
-    /// and where the file went if it was moved.
+    /// A photo before an undoable action, including where the file went if
+    /// it was moved.
     private struct TakenDown {
         var url: URL
         let index: Int
         let trashed: URL?
         var kept = false
         var byHand = false
+        var nameTag: NameTag?
+        var originalID: UUID?
         var moved: URL?
         var copied: URL?
         var copyIdentity: DesktopSave?
         var pinChange = false
     }
 
-    /// What was taken down, the latest last. A step holds everything one
-    /// action took down. Only kept while the app runs.
-    private var steps: [(id: UUID, photos: [TakenDown])] = []
+    private enum UndoStep {
+        case photos(id: UUID, cards: [TakenDown])
+        case name(id: UUID, previous: NameTag?)
+    }
+
+    /// The latest action is last. Only kept while the app runs.
+    private var steps: [UndoStep] = []
     private static let maxSteps = 20
 
     var canPutBack: Bool { !steps.isEmpty }
@@ -753,22 +797,48 @@ final class Line: ObservableObject {
     var onUndoableAction: (() -> Void)?
 
     private func remember(_ photo: TakenDown, in step: UUID) {
-        if let i = steps.lastIndex(where: { $0.id == step }) {
-            steps[i].photos.append(photo)
+        if let i = steps.lastIndex(where: {
+            if case .photos(let id, _) = $0 { return id == step }
+            return false
+        }), case .photos(_, var photos) = steps[i] {
+            photos.append(photo)
+            steps[i] = .photos(id: step, cards: photos)
         } else {
-            steps.append((step, [photo]))
-            if steps.count > Self.maxSteps { steps.removeFirst() }
-            onUndoableAction?()
+            remember(.photos(id: step, cards: [photo]))
         }
     }
 
-    /// Put back, or ⌘Z: restore the previous positions and pin states, and
-    /// bring files back from the Trash or Desktop if they were moved.
+    private func remember(_ step: UndoStep) {
+        steps.append(step)
+        if steps.count > Self.maxSteps { steps.removeFirst() }
+        onUndoableAction?()
+    }
+
+    /// Put back, or ⌘Z: undo the most recent change to the line.
     func putBack() {
-        guard let step = steps.popLast() else { return }
+        while let step = steps.popLast() {
+            switch step {
+            case .name(let id, let previous):
+                // A card that aged off the line cannot be renamed in its absence.
+                guard let i = items.firstIndex(where: { $0.id == id && !$0.falling }) else { continue }
+                if previous == nil, items[i].canHaveName, items[i].nameTag != nil {
+                    onNameWillFall?(items[i])
+                }
+                items[i].nameTag = previous
+                saveNames()
+                return
+            case .photos(_, let photos):
+                putBack(photos)
+                return
+            }
+        }
+    }
+
+    /// Restore positions, pins and any original files moved by an action.
+    private func putBack(_ photos: [TakenDown]) {
         var back: Set<UUID> = []
         // The last one taken down goes back first, so each finds its place.
-        for photo in step.photos.reversed() {
+        for photo in photos.reversed() {
             if photo.pinChange {
                 guard let index = items.firstIndex(where: { $0.url == photo.url && !$0.falling }) else { continue }
                 var item = items.remove(at: index)
@@ -793,6 +863,14 @@ final class Line: ObservableObject {
             var item = Pegged(url: url, thumb: thumb)
             item.kept = photo.kept
             item.byHand = photo.byHand
+            item.nameTag = photo.nameTag
+            if let originalID = photo.originalID {
+                for i in steps.indices {
+                    if case .name(let id, let previous) = steps[i], id == originalID {
+                        steps[i] = .name(id: item.id, previous: previous)
+                    }
+                }
+            }
             if let gap = items.firstIndex(where: { $0.falling && $0.url == photo.url }) {
                 // Its empty place is still on the line: it hangs back there.
                 items[gap] = item
@@ -855,9 +933,9 @@ final class Line: ObservableObject {
             // actions, such as pinning this photo, must follow that name.
             if url != photo.url {
                 for step in steps.indices {
-                    for i in steps[step].photos.indices where steps[step].photos[i].url == photo.url {
-                        steps[step].photos[i].url = url
-                    }
+                    guard case .photos(let id, var cards) = steps[step] else { continue }
+                    for i in cards.indices where cards[i].url == photo.url { cards[i].url = url }
+                    steps[step] = .photos(id: id, cards: cards)
                 }
             }
             log.notice("Put back \(url.lastPathComponent, privacy: .public)")
@@ -926,6 +1004,28 @@ final class Line: ObservableObject {
         return hang(url, byHand: true) != nil
     }
 
+    // MARK: Names
+
+    func setName(_ name: String?, for id: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == id && $0.canHaveName }) else { return }
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != "", items[i].customName != trimmed else { return }
+        let previous = items[i].nameTag
+        if trimmed == nil { onNameWillFall?(items[i]) }
+        let facesOut = previous?.facesOut ?? true
+        items[i].nameTag = trimmed.map { NameTag(name: $0, facesOut: facesOut) }
+        saveNames()
+        remember(.name(id: id, previous: previous))
+    }
+
+    func toggleNameFace(_ id: UUID) {
+        guard let i = items.firstIndex(where: { $0.id == id && $0.canHaveName }),
+              var tag = items[i].nameTag else { return }
+        tag.facesOut.toggle()
+        items[i].nameTag = tag
+        saveNames()
+    }
+
     // MARK: Holding
 
     /// Off the line and into your hand, or back onto its clip.
@@ -959,6 +1059,7 @@ final class Line: ObservableObject {
 
     private let keptKey = "kept"
     private let byHandKey = "byHand"
+    private let namesKey = "peggedNames"
 
     private func save() {
         let live = items.filter { !$0.falling }
@@ -966,6 +1067,15 @@ final class Line: ObservableObject {
         UserDefaults.standard.set(live.map(\.url.path), forKey: storeKey)
         UserDefaults.standard.set(live.filter(\.kept).map(\.url.path), forKey: keptKey)
         UserDefaults.standard.set(live.filter(\.byHand).map(\.url.path), forKey: byHandKey)
+        saveNames()
+    }
+
+    private func saveNames() {
+        var tags: [String: NameTag] = [:]
+        for item in items where !item.falling { tags[item.url.path] = item.nameTag }
+        if let data = try? PropertyListEncoder().encode(tags) {
+            UserDefaults.standard.set(data, forKey: namesKey)
+        }
     }
 
     /// Everything comes back as it was. This runs before the line knows its
@@ -975,12 +1085,15 @@ final class Line: ObservableObject {
         let paths = UserDefaults.standard.stringArray(forKey: storeKey) ?? []
         let kept = Set(UserDefaults.standard.stringArray(forKey: keptKey) ?? [])
         let byHand = Set(UserDefaults.standard.stringArray(forKey: byHandKey) ?? [])
+        let data = UserDefaults.standard.data(forKey: namesKey)
+        let tags = data.flatMap { try? PropertyListDecoder().decode([String: NameTag].self, from: $0) } ?? [:]
         for path in paths where FileManager.default.fileExists(atPath: path) {
             let url = URL(fileURLWithPath: path)
             guard !items.contains(where: { $0.url == url }), let thumb = makeThumbnail(url) else { continue }
             var item = Pegged(url: url, thumb: thumb)
             item.byHand = byHand.contains(path)
             item.kept = kept.contains(path) || item.byHand
+            item.nameTag = tags[path]
             items.append(item)
         }
         keepKeptFirst()
