@@ -1,6 +1,14 @@
 import AppKit
 import SwiftUI
 
+// Private but long stable, like the calls in FullScreen.swift.
+@_silgen_name("CGSMainConnectionID")
+private func CGSMainConnectionID() -> Int32
+
+@_silgen_name("CGSSetConnectionProperty")
+private func CGSSetConnectionProperty(_ connection: Int32, _ target: Int32,
+                                      _ key: CFString, _ value: CFTypeRef) -> Int32
+
 /// A photo taken off the line to keep in front of you while you work: a
 /// design to copy, numbers to type in, steps to follow. It is the photo
 /// itself, not a copy: its clip waits empty on the line, and Hang back, or
@@ -36,6 +44,7 @@ final class Held: NSObject {
     static func show(_ id: UUID, url: URL, line: Line, onHangBack: @escaping (UUID, CGRect) -> Void) {
         guard open[id] == nil,
               let screen = LinePanel.screenUnderPointer() else { return }
+        _ = cursorInBackground
         // No sharper than the screen can show, so a huge image stays light.
         let longest = max(screen.frame.width, screen.frame.height) * screen.backingScaleFactor
         guard let image = makeThumbnail(url, maxPixels: Int(longest), full: true), image.size.width > 0 else { return }
@@ -43,6 +52,15 @@ final class Held: NSObject {
     }
 
     static func hangBack(_ id: UUID) { open[id]?.hangBack() }
+
+    /// A held photo shows the resize cursor itself, from an app that is not
+    /// in front. Some apps in front, Finder among them, put their own cursor
+    /// back at once unless the window server lets this one set it from the
+    /// background. Asked once, the first time a photo is held.
+    private static let cursorInBackground: Void = {
+        let connection = CGSMainConnectionID()
+        _ = CGSSetConnectionProperty(connection, connection, "SetsCursorInBackground" as CFString, kCFBooleanTrue)
+    }()
 
     /// A held note whose file was edited shows the new words, and a held
     /// photo the new picture.
@@ -279,30 +297,53 @@ private final class HeldView: NSVisualEffectView {
         super.updateTrackingAreas()
     }
 
-    override func mouseEntered(with event: NSEvent) { showButton(true) }
+    override func mouseEntered(with event: NSEvent) {
+        showButton(true)
+        showEdgeCursor(event)
+    }
     override func mouseExited(with event: NSEvent) {
         showButton(false)
+        edgeCursor = nil
         NSCursor.arrow.set()
     }
+
+    /// The resize cursor showing over an edge, if any.
+    private var edgeCursor: NSCursor?
 
     /// macOS shows the resize cursor over the edges of the key window only,
     /// and a held photo is not key until clicked: it should not take the keys
     /// from the app you are in. So it shows that cursor itself, near an edge.
-    override func mouseMoved(with event: NSEvent) {
+    override func mouseMoved(with event: NSEvent) { showEdgeCursor(event) }
+
+    private func showEdgeCursor(_ event: NSEvent) {
         guard window?.isKeyWindow != true else { return }
         let p = convert(event.locationInWindow, from: nil)
         let edge: CGFloat = 6
         let left = p.x < edge, right = p.x > bounds.width - edge
         let bottom = p.y < edge, top = p.y > bounds.height - edge
-        guard left || right || top || bottom else { return NSCursor.arrow.set() }
+        guard left || right || top || bottom else {
+            edgeCursor = nil
+            return NSCursor.arrow.set()
+        }
+        let cursor: NSCursor
         if #available(macOS 15.0, *) {
             let position: NSCursor.FrameResizePosition =
                 top ? (left ? .topLeft : right ? .topRight : .top)
                     : bottom ? (left ? .bottomLeft : right ? .bottomRight : .bottom)
                     : left ? .left : .right
-            NSCursor.frameResize(position: position, directions: .all).set()
+            cursor = NSCursor.frameResize(position: position, directions: .all)
         } else {
-            ((left || right) && !(top || bottom) ? NSCursor.resizeLeftRight : NSCursor.resizeUpDown).set()
+            cursor = (left || right) && !(top || bottom) ? NSCursor.resizeLeftRight : NSCursor.resizeUpDown
+        }
+        edgeCursor = cursor
+        cursor.set()
+        // The app in front may put its own cursor back just after, answering
+        // the same move: set it again once that has passed.
+        for delay in [0.05, 0.2] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, self.edgeCursor === cursor, self.window?.isKeyWindow != true else { return }
+                cursor.set()
+            }
         }
     }
 
