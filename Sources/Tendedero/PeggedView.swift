@@ -64,12 +64,25 @@ struct PeggedView: View {
     /// Distance from the top of the hanging view (the clip) to the card.
     static let cardOffsetBelowTop: CGFloat = 26 - 12
 
-    private var photoSize: CGSize { Self.photoSize(for: item.thumb.size) }
+    /// A hidden password is a small square of its own, not a picture.
+    private var photoSize: CGSize {
+        item.isSecret ? CGSize(width: SecretFace.side, height: SecretFace.side) : Self.photoSize(for: item.thumb.size)
+    }
+
+    static func cardSize(for item: Pegged) -> CGSize {
+        guard item.isSecret else { return cardSize(for: item.thumb.size) }
+        return CGSize(width: SecretFace.side + Frame.inset * 2, height: SecretFace.side + Frame.inset * 2)
+    }
 
     /// A photo shows its picture. Copied text is drawn live as a sheet from
     /// Notes, so it follows the light or dark appearance.
     @ViewBuilder private var content: some View {
-        if isText(item.url), let note = Note.cached(item.url) {
+        if item.isSecret {
+            // Drawn live over the frame's glass, with no picture behind it.
+            // Not the system's Liquid Glass: it does not turn with a card
+            // swinging on its clip, and draws over its whole bounding box.
+            SecretFace()
+        } else if isText(item.url), let note = Note.cached(item.url) {
             NoteSheet(note: note, width: photoSize.width, height: photoSize.height)
         } else {
             Image(nsImage: item.thumb)
@@ -86,7 +99,7 @@ struct PeggedView: View {
             .clipShape(RoundedRectangle(cornerRadius: Frame.radius - Frame.inset, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Frame.radius - Frame.inset, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+                    .strokeBorder(Color.white.opacity(item.isSecret ? 0 : 0.18), lineWidth: 0.5)
             )
             .overlay {
                 // A recording says so with a play button over its first frame.

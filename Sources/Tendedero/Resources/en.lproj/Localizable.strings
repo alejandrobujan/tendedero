@@ -145,6 +145,12 @@
 "OK" = "OK";
 "Cancel" = "Cancel";
 
+/* Passwords */
+"Passwords" = "Passwords";
+"Off" = "Off";
+"Keep hidden on the line for" = "Keep hidden on the line for";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Passwords you copy from a password manager hang hidden, and only for a moment";
+
 /* Keep the line down */
 "Keep the line down" = "Keep the line down";
 

@@ -143,6 +143,12 @@
 "OK" = "확인";
 "Cancel" = "취소";
 
+/* Passwords */
+"Passwords" = "암호";
+"Off" = "끔";
+"Keep hidden on the line for" = "빨랫줄에 가려서 남길 시간";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "암호 관리자에서 복사한 암호는 가려진 채 잠깐만 걸립니다";
+
 /* Keep the line down */
 "Keep the line down" = "빨랫줄을 내려 둔 채로 두기";
 

@@ -145,6 +145,12 @@
 "OK" = "OK";
 "Cancel" = "Отменить";
 
+/* Passwords */
+"Passwords" = "Пароли";
+"Off" = "Выкл.";
+"Keep hidden on the line for" = "Скрытыми на верёвке";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Пароли, скопированные из менеджера паролей, висят скрытыми и недолго";
+
 /* Keep the line down */
 "Keep the line down" = "Не убирать верёвку";
 

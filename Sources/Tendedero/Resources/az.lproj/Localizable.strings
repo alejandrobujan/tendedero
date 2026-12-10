@@ -145,6 +145,12 @@
 "OK" = "OK";
 "Cancel" = "Ləğv et";
 
+/* Passwords */
+"Passwords" = "Parollar";
+"Off" = "Yox";
+"Keep hidden on the line for" = "İpdə gizli qalma müddəti";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Parol menecerindən kopyaladığınız parollar ipdə gizli və qısa müddətə asılır";
+
 /* Keep the line down */
 "Keep the line down" = "İpi aşağıda saxla";
 

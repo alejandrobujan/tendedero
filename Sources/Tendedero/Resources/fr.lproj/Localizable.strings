@@ -143,6 +143,12 @@
 "OK" = "OK";
 "Cancel" = "Annuler";
 
+/* Passwords */
+"Passwords" = "Mots de passe";
+"Off" = "Non";
+"Keep hidden on the line for" = "Masqués sur la corde pendant";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Les mots de passe copiés depuis un gestionnaire de mots de passe s’accrochent masqués, et seulement un instant";
+
 /* Keep the line down */
 "Keep the line down" = "Garder la corde baissée";
 

@@ -143,6 +143,12 @@
 "OK" = "OK";
 "Cancel" = "キャンセル";
 
+/* Passwords */
+"Passwords" = "パスワード";
+"Off" = "オフ";
+"Keep hidden on the line for" = "ロープに伏せて残す時間";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "パスワード管理アプリからコピーしたパスワードは、伏せた状態で少しの間だけ吊るされます";
+
 /* Keep the line down */
 "Keep the line down" = "ロープを下ろしたままにする";
 

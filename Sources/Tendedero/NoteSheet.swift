@@ -324,6 +324,56 @@ struct NoteSheet: View {
     return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
 }
 
+/// A hidden password's face: a keyring of three translucent keys, in the
+/// spirit of the Passwords app's icon, over the dots of a secure field. Not
+/// shaped like a screenshot: a small square, as a widget is, all glass on
+/// the line, with no background of its own. Drawn here, never from a file.
+struct SecretFace: View {
+    /// The square's side on a line of the size in use.
+    static var side: CGFloat { (80 * Layout.size.scale).rounded() }
+    var side: CGFloat = SecretFace.side
+    private static let keys = [Color(red: 1.00, green: 0.76, blue: 0.18),
+                               Color(red: 0.24, green: 0.76, blue: 0.32),
+                               Color(red: 0.12, green: 0.46, blue: 1.00)]
+
+    /// Drawn for a square 80 points wide and scaled from there.
+    private var u: CGFloat { side / 80 }
+
+    var body: some View {
+        VStack(spacing: 9 * u) {
+            ZStack {
+                ForEach(0..<3) { i in
+                    Image(systemName: "key.fill")
+                        .font(.system(size: 22 * u, weight: .medium))
+                        .foregroundStyle(Self.keys[i].opacity(0.82))
+                        .offset(x: CGFloat(i - 1) * 10 * u)
+                }
+            }
+            HStack(spacing: 2.6 * u) {
+                ForEach(0..<8, id: \.self) { _ in
+                    Circle().frame(width: 4.6 * u, height: 4.6 * u)
+                }
+            }
+            .foregroundStyle(.primary)
+        }
+        .offset(y: 2 * u)
+        .frame(width: side, height: side)
+        .accessibilityLabel(L("Passwords"))
+    }
+}
+
+/// The same face as a picture, for what needs one: the fall, a drag image.
+@MainActor func secretCard() -> NSImage? {
+    let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    let face = SecretFace()
+        .background(dark ? Color(white: 0.22) : Color(white: 0.95))
+        .environment(\.colorScheme, dark ? .dark : .light)
+    let renderer = ImageRenderer(content: face)
+    renderer.scale = 2
+    guard let cg = renderer.cgImage else { return nil }
+    return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+}
+
 // MARK: Held in front of you
 
 /// How big a held note's words are. Stretching the window reflows the

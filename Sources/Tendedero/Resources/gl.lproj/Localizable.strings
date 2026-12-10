@@ -143,6 +143,12 @@
 "OK" = "Aceptar";
 "Cancel" = "Cancelar";
 
+/* Passwords */
+"Passwords" = "Contrasinais";
+"Off" = "Non";
+"Keep hidden on the line for" = "Agochados na corda durante";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Os contrasinais que copies dun xestor de contrasinais pénduranse agochados, e só un momento";
+
 /* Keep the line down */
 "Keep the line down" = "Manter a corda baixada";
 

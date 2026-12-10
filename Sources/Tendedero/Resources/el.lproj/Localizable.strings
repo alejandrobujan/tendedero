@@ -143,6 +143,12 @@
 "OK" = "OK";
 "Cancel" = "Ακύρωση";
 
+/* Passwords */
+"Passwords" = "Συνθηματικά";
+"Off" = "Όχι";
+"Keep hidden on the line for" = "Κρυφά στο σχοινί για";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Τα συνθηματικά που αντιγράφεις από διαχειριστή συνθηματικών κρέμονται κρυφά, και μόνο για λίγο";
+
 /* Keep the line down */
 "Keep the line down" = "Το σχοινί να μένει κάτω";
 

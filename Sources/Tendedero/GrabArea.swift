@@ -58,6 +58,32 @@ struct GrabArea: NSViewRepresentable {
         view.onLongPress = { line.markup(id) }
         view.onForceClick = { line.quickLook(id) }
         view.onPressChange = { pressed in line.pressedID = pressed ? id : nil }
+        // A hidden password only copies or leaves: no file to drag, open,
+        // look at or keep.
+        if item.isSecret {
+            view.url = nil
+            view.secret = { line.items.first { $0.id == id }?.secret }
+            view.toolTip = nil
+            view.onSelect = {}
+            view.onDoubleClick = { line.copy(id) }
+            view.onLongPress = {}
+            view.onForceClick = {}
+            view.dragGroup = { [] }
+            view.onTrash = { line.discard(id) }
+            view.menuProvider = {
+                line.clearSelection()
+                let menu = NSMenu()
+                menu.autoenablesItems = false
+                menu.addItem(ClosureMenuItem(L("Copy")) { line.copy(id) })
+                menu.addItem(.separator())
+                menu.addItem(ClosureMenuItem(L("Take down")) { line.discard(id) })
+                let all = ClosureMenuItem(L("Take everything down")) { line.clear() }
+                all.isEnabled = line.liveCount > 0
+                menu.addItem(all)
+                return menu
+            }
+            return
+        }
         view.menuProvider = { [weak view] in
             if line.selectedIDs.contains(id) {
                 return selectionMenu(line.selectedItems, from: view)
@@ -190,6 +216,9 @@ final class GrabView: NSView, NSDraggingSource {
     static var isShowingMenu = false
 
     var url: URL?
+    /// A hidden password, which drags as its text into a field.
+    var secret: (() -> String?)?
+    private var draggingSecret = false
     var dragImage: NSImage?
     /// Every photo that drags along with this one, when it is selected with
     /// others. Empty for a drag of its own.
@@ -295,11 +324,16 @@ final class GrabView: NSView, NSDraggingSource {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let start = downPoint, !startedDrag, let url else { return }
+        guard let start = downPoint, !startedDrag, url != nil || secret != nil else { return }
         let p = event.locationInWindow
         guard hypot(p.x - start.x, p.y - start.y) > 4, !didLongPress else { return }
         startedDrag = true
         endPress()
+        if let secret, let text = secret() {
+            dragSecret(text, event: event)
+            return
+        }
+        guard let url else { return }
 
         let group = dragGroup()
         let items: [NSDraggingItem]
@@ -320,6 +354,25 @@ final class GrabView: NSView, NSDraggingSource {
         if items.count > 1 { session.draggingFormation = .pile }
         // Released where nothing accepts it: it flies back to the line.
         session.animatesToStartingPositionsOnCancelOrFail = true
+        GrabView.isDragging = true
+        onDragStart()
+    }
+
+    /// A password drags as its text, to drop straight into a password field.
+    /// The text is handed over only when dropped, and never to Finder or the
+    /// Desktop, which would keep it in a file. It stays on the line after.
+    private func dragSecret(_ text: String, event: NSEvent) {
+        let entry = NSPasteboardItem()
+        let provider = SecretDragProvider(text)
+        entry.setDataProvider(provider, forTypes: [.string])
+        entry.setData(Data(), forType: .init("org.nspasteboard.ConcealedType"))
+        entry.setData(Data(), forType: selfCopyType)
+        let item = NSDraggingItem(pasteboardWriter: entry)
+        item.setDraggingFrame(imageFrame(), contents: dragImage)
+        draggingSecret = true
+        let session = beginDraggingSession(with: [item], event: event, source: self)
+        session.animatesToStartingPositionsOnCancelOrFail = true
+        objc_setAssociatedObject(session, &SecretDragProvider.key, provider, .OBJC_ASSOCIATION_RETAIN)
         GrabView.isDragging = true
         onDragStart()
     }
@@ -385,7 +438,9 @@ final class GrabView: NSView, NSDraggingSource {
                          sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         // Apps pick copy. Finder picks move, so a folder or the Desktop keeps
         // the file. Delete is what lets the Dock's Trash accept it.
-        context == .outsideApplication ? [.copy, .move, .delete] : []
+        // A password only ever copies: nothing to move, nothing to trash.
+        if draggingSecret { return context == .outsideApplication ? .copy : [] }
+        return context == .outsideApplication ? [.copy, .move, .delete] : []
     }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
@@ -393,6 +448,11 @@ final class GrabView: NSView, NSDraggingSource {
         startedDrag = false
         downPoint = nil
         log.notice("Drag ended with operation \(operation.rawValue, privacy: .public)")
+        if draggingSecret {
+            draggingSecret = false
+            onDragEnd()
+            return
+        }
         // Dropped on the Trash: macOS only tells us, we move the file.
         if operation.contains(.delete) {
             onDragEnd()
@@ -414,6 +474,39 @@ final class GrabView: NSView, NSDraggingSource {
         let scale = min(bounds.width / size.width, bounds.height / size.height)
         let w = size.width * scale, h = size.height * scale
         return NSRect(x: (bounds.width - w) / 2, y: (bounds.height - h) / 2, width: w, height: h)
+    }
+}
+
+/// Hands a dragged password over when it is dropped, unless it is dropped
+/// on Finder or the Desktop, where it would end up in a text clipping file.
+final class SecretDragProvider: NSObject, NSPasteboardItemDataProvider {
+    nonisolated(unsafe) static var key = 0
+    private let text: String
+    init(_ text: String) { self.text = text }
+
+    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        guard type == .string, !Self.overFinder() else { return }
+        item.setString(text, forType: .string)
+    }
+
+    /// Whether the topmost window under the pointer is Finder's: a folder's
+    /// window or the Desktop. Owner names need no permission to read.
+    private static func overFinder() -> Bool {
+        let mouse = NSEvent.mouseLocation
+        let top = NSScreen.screens.map(\.frame.maxY).max() ?? 0
+        let point = CGPoint(x: mouse.x, y: top - mouse.y)
+        guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return false }
+        for window in windows {
+            guard let bounds = window[kCGWindowBounds as String] as? [String: CGFloat],
+                  CGRect(x: bounds["X"] ?? 0, y: bounds["Y"] ?? 0, width: bounds["Width"] ?? 0, height: bounds["Height"] ?? 0).contains(point),
+                  (window[kCGWindowAlpha as String] as? CGFloat ?? 1) > 0,
+                  let owner = window[kCGWindowOwnerName as String] as? String,
+                  owner != "Tendedero" else { continue }
+            // The drag image and the menu bar sit above everything; skip them.
+            if owner == "Window Server" || owner == "Dock" && (window[kCGWindowLayer as String] as? Int ?? 0) > 0 { continue }
+            return owner == "Finder"
+        }
+        return false
     }
 }
 

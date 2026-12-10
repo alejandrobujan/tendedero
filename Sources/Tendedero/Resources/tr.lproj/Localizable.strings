@@ -143,6 +143,12 @@
 "OK" = "Tamam";
 "Cancel" = "Vazgeç";
 
+/* Passwords */
+"Passwords" = "Parolalar";
+"Off" = "Kapalı";
+"Keep hidden on the line for" = "İpte gizli kalma süresi";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Parola yöneticisinden kopyaladığınız parolalar gizli olarak ve yalnızca kısa bir süre asılır";
+
 /* Keep the line down */
 "Keep the line down" = "İp aşağıda kalsın";
 

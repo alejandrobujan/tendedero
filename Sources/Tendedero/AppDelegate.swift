@@ -122,6 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         restoreSettingsOnTermination()
         startWatcher()
         clipboardWatcher = ClipboardWatcher { [weak self] url in self?.hangCapture(url) }
+        clipboardWatcher.onSecret = { [weak self] text in self?.hangSecret(text) }
         if ClipboardWatcher.isEnabled { clipboardWatcher.start() }
         // A note edited elsewhere shows its new words; one deleted leaves the line.
         noteWatcher = NoteWatcher { [weak self] in
@@ -542,6 +543,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// A password from a password manager hangs hidden for the time chosen
+    /// under Passwords, as a copied image would hang.
+    private func hangSecret(_ text: String) {
+        let seconds = ClipboardWatcher.passwordSeconds
+        guard seconds > 0, !line.items.contains(where: { $0.secret == text && !$0.falling }) else { return }
+        comeDown(on: nil)
+        if line.hangSecret(text, for: TimeInterval(seconds)) == nil { itemsChanged() }
+    }
+
     private func fly(_ id: UUID, from: CGRect) {
         guard isPresent, isRevealed, !Self.reducesMotion, CaptureFlight.flightsInProgress < 2,
               let screen = panel.screen,
@@ -584,7 +594,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                          visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead)
         let viewTop = Layout.ropeY(x: x, width: width) - Layout.pinAbove
         let cardTop = viewTop + PeggedView.cardOffsetBelowTop
-        let size = PeggedView.cardSize(for: line.items[index].thumb.size)
+        let size = PeggedView.cardSize(for: line.items[index])
         return CGRect(x: panel.frame.minX + x - size.width / 2,
                       y: panel.frame.maxY - cardTop - size.height,
                       width: size.width, height: size.height)
@@ -976,7 +986,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let local = panel.convertPoint(fromScreen: mouse)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
         let hit = line.hitRects.first { $0.value.contains(flipped) }
-        let item = hit.flatMap { hit in line.items.first { $0.id == hit.key && !$0.falling && !$0.flying } }
+        // A hidden password has nothing to see larger.
+        let item = hit.flatMap { hit in line.items.first { $0.id == hit.key && !$0.falling && !$0.flying && !$0.isSecret } }
         let card = hit.map {
             CGRect(x: panel.frame.minX + $0.value.minX, y: panel.frame.maxY - $0.value.maxY,
                    width: $0.value.width, height: $0.value.height)
@@ -1563,6 +1574,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item.toolTip = tip
             menu.addItem(item)
         }
+        // Passwords from a password manager, hidden, for a short while.
+        let passwordsItem = NSMenuItem(title: L("Passwords"), action: nil, keyEquivalent: "")
+        let passwords = NSMenu()
+        let off = ClosureMenuItem(L("Off")) { [weak self] in
+            ClipboardWatcher.passwordSeconds = 0
+            self?.refreshClipboardWatcher()
+        }
+        off.state = ClipboardWatcher.passwordSeconds == 0 ? .on : .off
+        passwords.addItem(off)
+        passwords.addItem(.separator())
+        passwords.addItem(.sectionHeader(title: L("Keep hidden on the line for")))
+        for seconds in ClipboardWatcher.passwordChoices {
+            let item = ClosureMenuItem(Line.duration(seconds: seconds)) { [weak self] in
+                ClipboardWatcher.passwordSeconds = seconds
+                self?.refreshClipboardWatcher()
+            }
+            item.state = ClipboardWatcher.passwordSeconds == seconds ? .on : .off
+            passwords.addItem(item)
+        }
+        passwordsItem.submenu = passwords
+        passwordsItem.toolTip = L("Passwords you copy from a password manager hang hidden, and only for a moment")
+        menu.addItem(passwordsItem)
         menu.addItem(.separator())
 
         let bringDown = NSMenuItem(title: L("Bring the line down"), action: nil, keyEquivalent: "")

@@ -25,6 +25,11 @@ struct Pegged: Identifiable, Equatable {
     var byHand = false
     /// When it came onto the line, for Keep on line's For how long.
     var hungAt = Date()
+    /// A password a password manager copied, hung hidden. It lives only in
+    /// memory: its card shows dots, it has no file, and it can only be
+    /// copied again or taken down.
+    var secret: String?
+    var isSecret: Bool { secret != nil }
     /// When the file was last written, as the card shows it. A newer date
     /// means it was edited in another app and the card is out of date.
     var modified: Date?
@@ -107,6 +112,18 @@ final class Line: ObservableObject {
         set { UserDefaults.standard.set(newValue ?? 0, forKey: "keepMinutes") }
     }
 
+    /// A short time in the app's language: "30 seconds", "90 seconds",
+    /// "5 minutes".
+    nonisolated static func duration(seconds: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = seconds > 90 && seconds % 60 == 0 ? [.minute] : [.second]
+        formatter.unitsStyle = .full
+        var calendar = Calendar.current
+        calendar.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        formatter.calendar = calendar
+        return formatter.string(from: TimeInterval(seconds)) ?? "\(seconds) s"
+    }
+
     /// Minutes as days, hours and minutes, in the app's language: "1 day,
     /// 6 hours, 30 minutes".
     nonisolated static func duration(minutes: Int) -> String {
@@ -176,7 +193,7 @@ final class Line: ObservableObject {
     }
 
     private func indexForSearch() {
-        search.update(items.filter { !$0.falling }.map(\.url))
+        search.update(items.filter { !$0.falling && !$0.isSecret }.map(\.url))
     }
 
     // MARK: Hanging and dropping
@@ -205,6 +222,32 @@ final class Line: ObservableObject {
         if !quietly { play("Tink", volume: 0.35) }
         return item.id
     }
+
+    /// A password copied from a password manager hangs hidden for a while,
+    /// then leaves the line by itself. One already hanging stays as it is,
+    /// with its own time: copying it again does not keep it longer.
+    @discardableResult
+    func hangSecret(_ text: String, for seconds: TimeInterval) -> UUID? {
+        if let hanging = items.first(where: { $0.secret == text && !$0.falling }) { return hanging.id }
+        guard let thumb = secretCard() else { return nil }
+        var item = Pegged(url: URL(fileURLWithPath: "/dev/null/password-\(UUID().uuidString)"), thumb: thumb)
+        item.secret = text
+        sweepFallen()
+        items.append(item)
+        scroll = 0
+        if liveCount > maxItems, let oldest = items.first(where: { !$0.falling && !$0.kept && !$0.held && $0.id != item.id }) {
+            letGo(oldest.id)
+        }
+        let id = item.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            self?.drop(id, quietly: true)
+        }
+        play("Tink", volume: 0.35)
+        return id
+    }
+
+    /// Whether this is a hidden password, which only copies or leaves.
+    func isSecret(_ id: UUID) -> Bool { items.first { $0.id == id }?.isSecret == true }
 
     /// The capture has reached the line: the real card takes over.
     func land(_ id: UUID) {
@@ -283,7 +326,7 @@ final class Line: ObservableObject {
 
     /// Photos whose file was deleted or moved away fall off by themselves.
     func prune() {
-        for item in items where !item.falling && !FileManager.default.fileExists(atPath: item.url.path) {
+        for item in items where !item.falling && !item.isSecret && !FileManager.default.fileExists(atPath: item.url.path) {
             drop(item.id, quietly: true)
         }
     }
@@ -295,7 +338,7 @@ final class Line: ObservableObject {
 
     private func actionItems(_ ids: [UUID]) -> [Pegged] {
         let ids = Set(ids)
-        return items.filter { ids.contains($0.id) && !$0.falling && !$0.held }
+        return items.filter { ids.contains($0.id) && !$0.falling && !$0.held && !$0.isSecret }
     }
 
     func toggleSelection(_ id: UUID) {
@@ -318,8 +361,26 @@ final class Line: ObservableObject {
 
     private func copyPhotos(_ photos: [Pegged]) {
         guard !photos.isEmpty else { return }
+        if photos.count == 1, let secret = photos[0].secret {
+            copySecret(secret)
+            flashCopied(photos)
+            return
+        }
         putOnClipboard(photos.map(\.url))
         flashCopied(photos)
+    }
+
+    /// Back on the clipboard marked private again, as the password manager
+    /// put it there, so no clipboard history keeps it, and as Tendedero's
+    /// own, so it does not hang a second time.
+    private func copySecret(_ text: String) {
+        let entry = NSPasteboardItem()
+        entry.setString(text, forType: .string)
+        entry.setData(Data(), forType: .init("org.nspasteboard.ConcealedType"))
+        entry.setData(Data(), forType: selfCopyType)
+        let pb = pasteboard
+        pb.clearContents()
+        pb.writeObjects([entry])
     }
 
     private func flashCopied(_ photos: [Pegged]) {
@@ -416,6 +477,7 @@ final class Line: ObservableObject {
     /// A double click: a copied link opens in the browser, anything else in
     /// its app.
     func open(_ id: UUID) {
+        guard !isSecret(id) else { return }
         guard let item = items.first(where: { $0.id == id }) else { return }
         if isText(item.url), let link = Note.cached(item.url)?.link {
             NSWorkspace.shared.open(link)
@@ -427,6 +489,7 @@ final class Line: ObservableObject {
     /// The file itself, in its app. This is how a note is edited, a link
     /// included, so one turned into a link by an edit can be edited back.
     func openFile(_ id: UUID) {
+        guard !isSecret(id) else { return }
         guard let item = items.first(where: { $0.id == id }) else { return }
         NSWorkspace.shared.open(item.url)
     }
@@ -502,6 +565,7 @@ final class Line: ObservableObject {
     /// a photo go by itself, which is not undone.
     @discardableResult
     func trash(_ id: UUID, quietly: Bool = false, step: UUID? = UUID()) -> Bool {
+        guard !isSecret(id) else { return false }
         guard let item = items.first(where: { $0.id == id }) else { return false }
         let index = liveIndex(of: id)
         do {
@@ -564,7 +628,9 @@ final class Line: ObservableObject {
     /// The corner cross and "Take down" both end up here. A pinned photo is
     /// never sent to the Trash: it only leaves the line.
     func discard(_ id: UUID, quietly: Bool = false, step: UUID = UUID()) {
-        if isInInbox(id), items.first(where: { $0.id == id })?.kept == false {
+        if items.first(where: { $0.id == id })?.isSecret == true {
+            drop(id, quietly: quietly)
+        } else if isInInbox(id), items.first(where: { $0.id == id })?.kept == false {
             trash(id, quietly: quietly, step: step)
         } else if let item = items.first(where: { $0.id == id && !$0.falling }), let index = liveIndex(of: id) {
             drop(id, quietly: quietly)
@@ -650,6 +716,7 @@ final class Line: ObservableObject {
     /// Move an inbox screenshot to the Desktop, or save another copy of a
     /// file already there. Every destination gets a name that is still free.
     func saveToDesktop(_ id: UUID, step: UUID = UUID()) {
+        guard !isSecret(id) else { return }
         guard canSaveToDesktop(id),
               let item = items.first(where: { $0.id == id && !$0.falling }),
               let index = liveIndex(of: id) else { return }
@@ -690,6 +757,7 @@ final class Line: ObservableObject {
     /// Long press: open the photo in the system Markup editor. Markup does
     /// not edit video, so a recording opens in the trimming editor instead.
     func markup(_ id: UUID) {
+        guard !isSecret(id) else { return }
         guard let item = items.first(where: { $0.id == id }) else { return }
         if isText(item.url) {
             // Holding a note opens it to edit, as holding a photo marks it up.
@@ -712,7 +780,7 @@ final class Line: ObservableObject {
 
     /// Quick Look on this photo, with the rest of the line a key press away.
     func quickLook(_ id: UUID) {
-        let live = items.filter { !$0.falling }
+        let live = items.filter { !$0.falling && !$0.isSecret }
         guard let index = live.firstIndex(where: { $0.id == id }) else { return }
         QuickLook.shared.show(live.map(\.url), at: index)
     }
@@ -751,11 +819,12 @@ final class Line: ObservableObject {
     /// After a change of size, every photo is redrawn sharp at the new one.
     func reloadThumbnails() {
         for i in items.indices where !items[i].falling {
-            if let thumb = makeThumbnail(items[i].url) { items[i].thumb = thumb }
+            if let thumb = items[i].isSecret ? secretCard() : makeThumbnail(items[i].url) { items[i].thumb = thumb }
         }
     }
 
     func reveal(_ id: UUID) {
+        guard !isSecret(id) else { return }
         guard let item = items.first(where: { $0.id == id }) else { return }
         NSWorkspace.shared.activateFileViewerSelecting([item.url])
     }
@@ -926,7 +995,7 @@ final class Line: ObservableObject {
 
     /// Pin: the photo joins the kept ones at the left end of the line.
     func pin(_ id: UUID, quietly: Bool = false, step: UUID = UUID()) {
-        guard let i = items.firstIndex(where: { $0.id == id && !$0.falling && !$0.kept }),
+        guard let i = items.firstIndex(where: { $0.id == id && !$0.falling && !$0.kept && !$0.isSecret }),
               let index = liveIndex(of: id) else { return }
         var item = items.remove(at: i)
         let before = TakenDown(url: item.url, index: index, trashed: nil,
@@ -1003,7 +1072,8 @@ final class Line: ObservableObject {
     private let hungAtKey = "hungAt"
 
     private func save() {
-        let live = items.filter { !$0.falling }
+        // A password is never written anywhere.
+        let live = items.filter { !$0.falling && !$0.isSecret }
         search.update(live.map(\.url))
         UserDefaults.standard.set(live.map(\.url.path), forKey: storeKey)
         UserDefaults.standard.set(live.filter(\.kept).map(\.url.path), forKey: keptKey)

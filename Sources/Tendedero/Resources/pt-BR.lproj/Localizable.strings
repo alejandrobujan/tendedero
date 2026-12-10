@@ -143,6 +143,12 @@
 "OK" = "OK";
 "Cancel" = "Cancelar";
 
+/* Passwords */
+"Passwords" = "Senhas";
+"Off" = "Não";
+"Keep hidden on the line for" = "Ocultas no varal por";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "As senhas copiadas de um gerenciador de senhas ficam no varal ocultas, e só por um momento";
+
 /* Keep the line down */
 "Keep the line down" = "Manter o varal abaixado";
 

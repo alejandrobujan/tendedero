@@ -143,6 +143,12 @@
 "OK" = "好";
 "Cancel" = "取消";
 
+/* Passwords */
+"Passwords" = "密码";
+"Off" = "关";
+"Keep hidden on the line for" = "在晾衣绳上隐藏保留";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "从密码管理器拷贝的密码会以隐藏方式挂起，且只停留片刻";
+
 /* Keep the line down */
 "Keep the line down" = "保持晾衣绳放下";
 

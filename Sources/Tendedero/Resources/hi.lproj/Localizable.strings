@@ -145,6 +145,12 @@
 "OK" = "ठीक है";
 "Cancel" = "रद्द करें";
 
+/* Passwords */
+"Passwords" = "पासवर्ड";
+"Off" = "नहीं";
+"Keep hidden on the line for" = "रस्सी पर छिपे रहें";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "पासवर्ड मैनेजर से कॉपी किए पासवर्ड छिपे हुए टँगते हैं, और बस थोड़ी देर के लिए";
+
 /* Keep the line down */
 "Keep the line down" = "रस्सी नीचे ही रखें";
 

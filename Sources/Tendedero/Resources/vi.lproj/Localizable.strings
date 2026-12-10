@@ -145,6 +145,12 @@
 "OK" = "OK";
 "Cancel" = "Hủy";
 
+/* Passwords */
+"Passwords" = "Mật khẩu";
+"Off" = "Tắt";
+"Keep hidden on the line for" = "Ẩn trên dây phơi trong";
+"Passwords you copy from a password manager hang hidden, and only for a moment" = "Mật khẩu bạn sao chép từ trình quản lý mật khẩu được treo ở dạng ẩn, và chỉ trong chốc lát";
+
 /* Keep the line down */
 "Keep the line down" = "Giữ dây phơi luôn hạ xuống";
 
