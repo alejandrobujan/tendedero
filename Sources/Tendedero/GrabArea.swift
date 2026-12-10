@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Bridges each photo to AppKit's drag and drop, so it can be dragged into
 /// any app as a real file. Each destination means one thing:
@@ -95,6 +96,7 @@ struct GrabArea: NSViewRepresentable {
             menu.addItem(ClosureMenuItem(L("Copy")) { line.copy(id) })
             menu.addItem(ClosureMenuItem(L("Copy Path")) { line.copyPath([id]) })
             menu.addItem(ClosureMenuItem(L("Open")) { line.openFile(id) })
+            if let url = view?.url { menu.addItem(openWithItem(url, id: id)) }
             if isText(item.url), Note.cached(item.url)?.link != nil {
                 menu.addItem(ClosureMenuItem(L("Open Link")) { line.openLink(id) })
             }
@@ -193,6 +195,53 @@ struct GrabArea: NSViewRepresentable {
         discard.isEnabled = line.canDiscard(ids)
         menu.addItem(discard)
         return menu
+    }
+
+    /// Open With, as Finder has it: the default app first, then every other
+    /// app that opens the file, by name, and Other… for any app at all.
+    /// Double click keeps opening in the default one.
+    private func openWithItem(_ url: URL, id: UUID) -> NSMenuItem {
+        let item = NSMenuItem(title: L("Open With"), action: nil, keyEquivalent: "")
+        let menu = NSMenu()
+        let workspace = NSWorkspace.shared
+        let standard = workspace.urlForApplication(toOpen: url)
+        func entry(_ app: URL, isDefault: Bool) -> NSMenuItem {
+            let name = FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: "")
+            let entry = ClosureMenuItem(isDefault ? String(format: L("%@ (default)"), name) : name) {
+                line.open(id, with: app)
+            }
+            let icon = workspace.icon(forFile: app.path)
+            icon.size = NSSize(width: 16, height: 16)
+            entry.image = icon
+            return entry
+        }
+        if let standard { menu.addItem(entry(standard, isDefault: true)) }
+        let others = workspace.urlsForApplications(toOpen: url)
+            .filter { $0.standardizedFileURL != standard?.standardizedFileURL }
+            .reduce(into: [URL]()) { list, app in
+                // The same app installed twice shows once.
+                let id = Bundle(url: app)?.bundleIdentifier
+                if !list.contains(where: { Bundle(url: $0)?.bundleIdentifier == id }) { list.append(app) }
+            }
+            .sorted { FileManager.default.displayName(atPath: $0.path).localizedStandardCompare(FileManager.default.displayName(atPath: $1.path)) == .orderedAscending }
+        if !others.isEmpty {
+            menu.addItem(.separator())
+            others.forEach { menu.addItem(entry($0, isDefault: false)) }
+        }
+        menu.addItem(.separator())
+        // Once the menu has closed, so the panel opens on its own.
+        menu.addItem(ClosureMenuItem(L("Other…")) {
+            DispatchQueue.main.async {
+                let panel = NSOpenPanel()
+                panel.allowedContentTypes = [.application]
+                panel.directoryURL = URL(fileURLWithPath: "/Applications")
+                panel.prompt = L("Open")
+                NSApp.activate(ignoringOtherApps: true)
+                if panel.runModal() == .OK, let app = panel.url { line.open(id, with: app) }
+            }
+        })
+        item.submenu = menu
+        return item
     }
 
     /// Keep the action discoverable for a single photo too, and explain

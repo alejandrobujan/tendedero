@@ -143,6 +143,11 @@
 "OK" = "Tamam";
 "Cancel" = "Vazgeç";
 
+/* Open With */
+"Open With" = "Birlikte Aç";
+"%@ (default)" = "%@ (varsayılan)";
+"Other…" = "Diğer…";
+
 /* Passwords */
 "Passwords" = "Parolalar";
 "Off" = "Kapalı";

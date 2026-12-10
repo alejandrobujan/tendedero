@@ -143,6 +143,11 @@
 "OK" = "OK";
 "Cancel" = "Ακύρωση";
 
+/* Open With */
+"Open With" = "Άνοιγμα με";
+"%@ (default)" = "%@ (προεπιλογή)";
+"Other…" = "Άλλο…";
+
 /* Passwords */
 "Passwords" = "Συνθηματικά";
 "Off" = "Όχι";

@@ -143,6 +143,11 @@
 "OK" = "확인";
 "Cancel" = "취소";
 
+/* Open With */
+"Open With" = "다음으로 열기";
+"%@ (default)" = "%@(기본)";
+"Other…" = "기타…";
+
 /* Passwords */
 "Passwords" = "암호";
 "Off" = "끔";

@@ -145,6 +145,11 @@
 "OK" = "OK";
 "Cancel" = "Ləğv et";
 
+/* Open With */
+"Open With" = "Bununla aç";
+"%@ (default)" = "%@ (standart)";
+"Other…" = "Digər…";
+
 /* Passwords */
 "Passwords" = "Parollar";
 "Off" = "Yox";

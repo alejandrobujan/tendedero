@@ -143,6 +143,11 @@
 "OK" = "好";
 "Cancel" = "取消";
 
+/* Open With */
+"Open With" = "打开方式";
+"%@ (default)" = "%@（默认）";
+"Other…" = "其他…";
+
 /* Passwords */
 "Passwords" = "密码";
 "Off" = "关";

@@ -145,6 +145,11 @@
 "OK" = "OK";
 "Cancel" = "Hủy";
 
+/* Open With */
+"Open With" = "Mở bằng";
+"%@ (default)" = "%@ (mặc định)";
+"Other…" = "Khác…";
+
 /* Passwords */
 "Passwords" = "Mật khẩu";
 "Off" = "Tắt";

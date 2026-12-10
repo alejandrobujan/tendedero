@@ -143,6 +143,11 @@
 "OK" = "OK";
 "Cancel" = "キャンセル";
 
+/* Open With */
+"Open With" = "このアプリケーションで開く";
+"%@ (default)" = "%@（デフォルト）";
+"Other…" = "その他…";
+
 /* Passwords */
 "Passwords" = "パスワード";
 "Off" = "オフ";

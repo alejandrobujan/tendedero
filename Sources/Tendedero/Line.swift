@@ -494,6 +494,12 @@ final class Line: ObservableObject {
         NSWorkspace.shared.open(item.url)
     }
 
+    /// Open With: in the app chosen from a photo's menu, this once.
+    func open(_ id: UUID, with app: URL) {
+        guard !isSecret(id), let item = items.first(where: { $0.id == id }) else { return }
+        NSWorkspace.shared.open([item.url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     func openLink(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }), isText(item.url),
               let link = Note.cached(item.url)?.link else { return }

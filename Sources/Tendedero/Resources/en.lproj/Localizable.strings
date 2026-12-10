@@ -145,6 +145,11 @@
 "OK" = "OK";
 "Cancel" = "Cancel";
 
+/* Open With */
+"Open With" = "Open With";
+"%@ (default)" = "%@ (default)";
+"Other…" = "Other…";
+
 /* Passwords */
 "Passwords" = "Passwords";
 "Off" = "Off";

@@ -145,6 +145,11 @@
 "OK" = "ठीक है";
 "Cancel" = "रद्द करें";
 
+/* Open With */
+"Open With" = "इसके साथ खोलें";
+"%@ (default)" = "%@ (डिफ़ॉल्ट)";
+"Other…" = "अन्य…";
+
 /* Passwords */
 "Passwords" = "पासवर्ड";
 "Off" = "नहीं";

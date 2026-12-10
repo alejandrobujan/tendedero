@@ -145,6 +145,11 @@
 "OK" = "OK";
 "Cancel" = "Отменить";
 
+/* Open With */
+"Open With" = "Открыть в программе";
+"%@ (default)" = "%@ (по умолчанию)";
+"Other…" = "Другое…";
+
 /* Passwords */
 "Passwords" = "Пароли";
 "Off" = "Выкл.";
