@@ -143,5 +143,13 @@
 "OK" = "확인";
 "Cancel" = "취소";
 
+/* Keep on line, for how long */
+"For how long" = "남길 기간";
+"Always" = "계속";
+"How long a photo stays on the line, up to 30 days." = "사진을 빨랫줄에 남길 시간(최대 30일).";
+"days" = "일";
+"hours" = "시간";
+"minutes" = "분";
+
 /* Only on this desktop */
 "Only on this desktop" = "이 데스크탑에서만";

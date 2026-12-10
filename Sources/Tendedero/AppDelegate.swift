@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let zoom = Zoom()
     private var cancellables = Set<AnyCancellable>()
     private var mouseTimer: Timer?
+    /// Once a minute, photos past Keep on line's For how long leave the line.
+    private var expiryTimer: Timer?
 
     /// Whether the panel is ordered in. It can be in and still tucked away
     /// above the top edge, like an auto-hiding Dock.
@@ -120,6 +122,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         searchBar.onEnd = { [weak self] in self?.endSearch(tuckAway: true) }
         registerSearchShortcut()
         registerClearShortcut()
+
+        let expiry = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.line.expire() }
+        }
+        expiry.tolerance = 10
+        RunLoop.main.add(expiry, forMode: .common)
+        expiryTimer = expiry
 
         setUpStatusItem()
         watchMenuBarClicks()
@@ -1238,6 +1247,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setKeep(min(max(number.intValue, range.lowerBound), range.upperBound))
     }
 
+    /// For how long: days, hours and minutes, each with arrows, carrying
+    /// over as on a clock. Up to 30 days.
+    private func askKeepTime() {
+        let alert = NSAlert()
+        alert.messageText = L("For how long")
+        alert.informativeText = L("How long a photo stays on the line, up to 30 days.")
+        alert.addButton(withTitle: L("OK"))
+        alert.addButton(withTitle: L("Cancel"))
+        if let icon = NSImage(named: "Tendedero") ?? NSApp.applicationIconImage { alert.icon = icon }
+
+        let picker = DurationPicker(minutes: Line.keepMinutes ?? 24 * 60, range: Line.keepMinutesRange)
+        alert.accessoryView = picker.view
+        alert.window.initialFirstResponder = picker.firstField
+
+        // In front, so the fields take the keys.
+        NSApp.activate(ignoringOtherApps: true)
+        let answer = alert.runModal()
+        guard answer == .alertFirstButtonReturn else { return }
+        // A field still being typed in counts too.
+        setKeepMinutes(picker.commit())
+    }
+
+    private func setKeepMinutes(_ minutes: Int?) {
+        guard minutes != Line.keepMinutes else { return }
+        Line.keepMinutes = minutes
+        line.expire()
+    }
+
     private func setKeep(_ n: Int?) {
         guard n != Line.keepOnLine else { return }
         Line.keepOnLine = n
@@ -1296,6 +1333,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: Menu bar
+
+    /// A menu item's title with a value greyed out at its right, where a
+    /// menu shows an item's keys. Wider when both would not fit.
+    private func greyedRight(_ title: String, _ value: String) -> NSAttributedString {
+        let font = NSFont.menuFont(ofSize: 0)
+        let width = (title as NSString).size(withAttributes: [.font: font]).width
+            + (value as NSString).size(withAttributes: [.font: font]).width + 32
+        let style = NSMutableParagraphStyle()
+        style.tabStops = [NSTextTab(textAlignment: .right, location: max(190, ceil(width)))]
+        let text = NSMutableAttributedString(string: title + "\t", attributes: [.font: font, .paragraphStyle: style])
+        text.append(NSAttributedString(string: value, attributes: [.font: font, .paragraphStyle: style,
+                                                                   .foregroundColor: NSColor.secondaryLabelColor]))
+        return text
+    }
 
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -1558,17 +1609,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // The number in use, greyed out at the right of the item, where a
         // menu shows an item's keys.
         if let n = Line.keepOnLine {
-            let style = NSMutableParagraphStyle()
-            style.tabStops = [NSTextTab(textAlignment: .right, location: 190)]
-            let font = NSFont.menuFont(ofSize: 0)
-            let title = NSMutableAttributedString(string: L("Custom…") + "\t",
-                                                  attributes: [.font: font, .paragraphStyle: style])
-            title.append(NSAttributedString(string: String(format: L("%d photos"), n),
-                                            attributes: [.font: font, .paragraphStyle: style,
-                                                         .foregroundColor: NSColor.secondaryLabelColor]))
-            custom.attributedTitle = title
+            custom.attributedTitle = greyedRight(L("Custom…"), String(format: L("%d photos"), n))
         }
         keeps.addItem(custom)
+        // How long a photo stays: always, or a time in days, hours and
+        // minutes, greyed out at the right like the number above.
+        keeps.addItem(.separator())
+        keeps.addItem(.sectionHeader(title: L("For how long")))
+        let always = ClosureMenuItem(L("Always")) { [weak self] in self?.setKeepMinutes(nil) }
+        always.state = Line.keepMinutes == nil ? .on : .off
+        keeps.addItem(always)
+        let customTime = ClosureMenuItem(L("Custom…")) { [weak self] in DispatchQueue.main.async { self?.askKeepTime() } }
+        customTime.state = Line.keepMinutes != nil ? .on : .off
+        if let minutes = Line.keepMinutes {
+            customTime.attributedTitle = greyedRight(L("Custom…"), Line.duration(minutes: minutes))
+        }
+        keeps.addItem(customTime)
         // What happens to the oldest photo once the line is full.
         keeps.addItem(.separator())
         keeps.addItem(.sectionHeader(title: L("When the line is full")))
@@ -1703,5 +1759,86 @@ final class StepperLink: NSObject, NSTextFieldDelegate {
 
     func controlTextDidChange(_ notification: Notification) {
         stepper.integerValue = field.integerValue
+    }
+}
+
+/// Days, hours and minutes, each a field with arrows. Past 59 minutes or 23
+/// hours the next one up takes 1, and below 0 it gives 1, as on a clock; a
+/// number typed past them, 90 minutes, is carried the same way.
+@MainActor
+final class DurationPicker: NSObject, NSTextFieldDelegate {
+    let view: NSView
+    var firstField: NSTextField { fields[0] }
+    private var fields: [NSTextField] = []
+    private var steppers: [NSStepper] = []
+    private let range: ClosedRange<Int>
+    /// Minutes in a day, an hour and a minute.
+    private static let units = [24 * 60, 60, 1]
+
+    init(minutes: Int, range: ClosedRange<Int>) {
+        self.range = range
+        let stack = NSStackView()
+        stack.orientation = .horizontal
+        stack.spacing = 4
+        view = stack
+        super.init()
+        let formatter = NumberFormatter()
+        formatter.allowsFloats = false
+        formatter.minimum = 0
+        formatter.maximum = 99_999
+        // One step past each end, so the arrows can carry or borrow.
+        let limits = [range.upperBound / Self.units[0], 23, 59]
+        for (i, label) in [L("days"), L("hours"), L("minutes")].enumerated() {
+            let field = NSTextField()
+            field.formatter = formatter
+            field.alignment = .right
+            field.delegate = self
+            field.widthAnchor.constraint(equalToConstant: 44).isActive = true
+            let stepper = NSStepper()
+            stepper.minValue = -1
+            stepper.maxValue = Double(limits[i] + 1)
+            stepper.valueWraps = false
+            stepper.target = self
+            stepper.action = #selector(stepped(_:))
+            let name = NSTextField(labelWithString: label)
+            fields.append(field)
+            steppers.append(stepper)
+            stack.addArrangedSubview(field)
+            stack.addArrangedSubview(stepper)
+            stack.addArrangedSubview(name)
+            if i < 2 { stack.setCustomSpacing(14, after: name) }
+        }
+        set(minutes)
+        stack.frame = NSRect(origin: .zero, size: stack.fittingSize)
+    }
+
+    @objc private func stepped(_ stepper: NSStepper) {
+        guard let i = steppers.firstIndex(of: stepper) else { return }
+        var parts = fields.map(\.integerValue)
+        parts[i] = stepper.integerValue
+        set(total(parts))
+    }
+
+    func controlTextDidEndEditing(_ notification: Notification) { commit() }
+
+    /// The time as typed, carried over, in minutes.
+    @discardableResult
+    func commit() -> Int {
+        set(total(fields.map(\.integerValue)))
+    }
+
+    private func total(_ parts: [Int]) -> Int {
+        zip(parts, Self.units).map(*).reduce(0, +)
+    }
+
+    @discardableResult
+    private func set(_ minutes: Int) -> Int {
+        let minutes = min(max(minutes, range.lowerBound), range.upperBound)
+        let parts = [minutes / Self.units[0], minutes % Self.units[0] / 60, minutes % 60]
+        for i in 0..<3 {
+            fields[i].integerValue = parts[i]
+            steppers[i].integerValue = parts[i]
+        }
+        return minutes
     }
 }

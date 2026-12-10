@@ -145,5 +145,13 @@
 "OK" = "OK";
 "Cancel" = "Hủy";
 
+/* Keep on line, for how long */
+"For how long" = "Trong bao lâu";
+"Always" = "Luôn giữ";
+"How long a photo stays on the line, up to 30 days." = "Thời gian một ảnh ở lại trên dây phơi, tối đa 30 ngày.";
+"days" = "ngày";
+"hours" = "giờ";
+"minutes" = "phút";
+
 /* Only on this desktop */
 "Only on this desktop" = "Chỉ trên màn hình nền này";

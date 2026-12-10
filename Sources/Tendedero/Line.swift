@@ -23,6 +23,8 @@ struct Pegged: Identifiable, Equatable {
     /// Hung from another app with Hang on Tendedero, rather than pinned
     /// from the photos that came and went. Always pinned.
     var byHand = false
+    /// When it came onto the line, for Keep on line's For how long.
+    var hungAt = Date()
     /// When the file was last written, as the card shows it. A newer date
     /// means it was edited in another app and the card is out of date.
     var modified: Date?
@@ -90,6 +92,30 @@ final class Line: ObservableObject {
     /// taking screenshot after screenshot never sends the first ones to the
     /// Trash behind your back. On, a file from Tendedero's own folders goes
     /// to the Trash, as before.
+    /// Keep on line, For how long: a photo leaves the line this many
+    /// minutes after it came, as the oldest leaves a full one. Nil, the
+    /// default, for always. Up to 30 days.
+    nonisolated static let keepMinutesRange = 1...(30 * 24 * 60)
+    nonisolated static var keepMinutes: Int? {
+        get {
+            let n = UserDefaults.standard.integer(forKey: "keepMinutes")
+            return keepMinutesRange.contains(n) ? n : nil
+        }
+        set { UserDefaults.standard.set(newValue ?? 0, forKey: "keepMinutes") }
+    }
+
+    /// Minutes as days, hours and minutes, in the app's language: "1 day,
+    /// 6 hours, 30 minutes".
+    nonisolated static func duration(minutes: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.day, .hour, .minute]
+        formatter.unitsStyle = .full
+        var calendar = Calendar.current
+        calendar.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        formatter.calendar = calendar
+        return formatter.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min"
+    }
+
     nonisolated static var trashesOverflow: Bool {
         get { UserDefaults.standard.bool(forKey: "overflowToTrash") }
         set { UserDefaults.standard.set(newValue, forKey: "overflowToTrash") }
@@ -559,6 +585,17 @@ final class Line: ObservableObject {
         scroll = 0
     }
 
+    /// Keep on line, For how long: photos that have been on the line longer
+    /// leave it, as the oldest leaves a full line. Pinned and held ones stay.
+    func expire(now: Date = Date()) {
+        guard let minutes = Self.keepMinutes else { return }
+        let limit = TimeInterval(minutes) * 60
+        let old = items.filter { !$0.falling && !$0.kept && !$0.held && now.timeIntervalSince($0.hungAt) >= limit }
+        guard !old.isEmpty else { return }
+        old.forEach { letGo($0.id) }
+        scroll = 0
+    }
+
     /// The oldest photo falling off a full line. A screenshot leaves the line
     /// and its file stays where it is, unless the line is set to send
     /// Tendedero's own files to the Trash. A copied image or note always goes
@@ -959,6 +996,8 @@ final class Line: ObservableObject {
 
     private let keptKey = "kept"
     private let byHandKey = "byHand"
+    /// When each photo came onto the line, by path, for For how long.
+    private let hungAtKey = "hungAt"
 
     private func save() {
         let live = items.filter { !$0.falling }
@@ -966,6 +1005,8 @@ final class Line: ObservableObject {
         UserDefaults.standard.set(live.map(\.url.path), forKey: storeKey)
         UserDefaults.standard.set(live.filter(\.kept).map(\.url.path), forKey: keptKey)
         UserDefaults.standard.set(live.filter(\.byHand).map(\.url.path), forKey: byHandKey)
+        UserDefaults.standard.set(Dictionary(live.map { ($0.url.path, $0.hungAt) }, uniquingKeysWith: { a, _ in a }),
+                                  forKey: hungAtKey)
     }
 
     /// Everything comes back as it was. This runs before the line knows its
@@ -975,12 +1016,16 @@ final class Line: ObservableObject {
         let paths = UserDefaults.standard.stringArray(forKey: storeKey) ?? []
         let kept = Set(UserDefaults.standard.stringArray(forKey: keptKey) ?? [])
         let byHand = Set(UserDefaults.standard.stringArray(forKey: byHandKey) ?? [])
+        // A photo from before For how long existed counts from now, so no
+        // line empties all at once on updating.
+        let hungAt = UserDefaults.standard.dictionary(forKey: hungAtKey) as? [String: Date] ?? [:]
         for path in paths where FileManager.default.fileExists(atPath: path) {
             let url = URL(fileURLWithPath: path)
             guard !items.contains(where: { $0.url == url }), let thumb = makeThumbnail(url) else { continue }
             var item = Pegged(url: url, thumb: thumb)
             item.byHand = byHand.contains(path)
             item.kept = kept.contains(path) || item.byHand
+            if let date = hungAt[path] { item.hungAt = date }
             items.append(item)
         }
         keepKeptFirst()

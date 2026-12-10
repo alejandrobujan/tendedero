@@ -145,5 +145,13 @@
 "OK" = "ठीक है";
 "Cancel" = "रद्द करें";
 
+/* Keep on line, for how long */
+"For how long" = "कितने समय तक";
+"Always" = "हमेशा";
+"How long a photo stays on the line, up to 30 days." = "कोई फ़ोटो रस्सी पर कितनी देर रहे, 30 दिन तक।";
+"days" = "दिन";
+"hours" = "घंटे";
+"minutes" = "मिनट";
+
 /* Only on this desktop */
 "Only on this desktop" = "सिर्फ़ इसी डेस्कटॉप पर";

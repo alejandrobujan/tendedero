@@ -143,5 +143,13 @@
 "OK" = "OK";
 "Cancel" = "Cancelar";
 
+/* Keep on line, for how long */
+"For how long" = "Por quanto tempo";
+"Always" = "Sempre";
+"How long a photo stays on the line, up to 30 days." = "Quanto tempo uma foto fica no varal, até 30 dias.";
+"days" = "dias";
+"hours" = "horas";
+"minutes" = "minutos";
+
 /* Only on this desktop */
 "Only on this desktop" = "Só nesta mesa";

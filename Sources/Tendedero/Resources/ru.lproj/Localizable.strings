@@ -145,5 +145,13 @@
 "OK" = "OK";
 "Cancel" = "Отменить";
 
+/* Keep on line, for how long */
+"For how long" = "Как долго";
+"Always" = "Всегда";
+"How long a photo stays on the line, up to 30 days." = "Сколько времени фото остаётся на верёвке, до 30 дней.";
+"days" = "дн.";
+"hours" = "ч";
+"minutes" = "мин";
+
 /* Only on this desktop */
 "Only on this desktop" = "Только на этом рабочем столе";

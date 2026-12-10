@@ -143,5 +143,13 @@
 "OK" = "OK";
 "Cancel" = "キャンセル";
 
+/* Keep on line, for how long */
+"For how long" = "残す期間";
+"Always" = "無期限";
+"How long a photo stays on the line, up to 30 days." = "写真をロープに残す時間（最長30日）。";
+"days" = "日";
+"hours" = "時間";
+"minutes" = "分";
+
 /* Only on this desktop */
 "Only on this desktop" = "このデスクトップのみ";

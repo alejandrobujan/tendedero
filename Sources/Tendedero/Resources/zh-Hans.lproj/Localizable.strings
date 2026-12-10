@@ -143,5 +143,13 @@
 "OK" = "好";
 "Cancel" = "取消";
 
+/* Keep on line, for how long */
+"For how long" = "保留时长";
+"Always" = "始终";
+"How long a photo stays on the line, up to 30 days." = "照片在晾衣绳上保留的时长，最长 30 天。";
+"days" = "天";
+"hours" = "小时";
+"minutes" = "分钟";
+
 /* Only on this desktop */
 "Only on this desktop" = "仅在此桌面";

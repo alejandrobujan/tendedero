@@ -143,5 +143,13 @@
 "OK" = "Tamam";
 "Cancel" = "Vazgeç";
 
+/* Keep on line, for how long */
+"For how long" = "Ne kadar süreyle";
+"Always" = "Her zaman";
+"How long a photo stays on the line, up to 30 days." = "Bir fotoğrafın ipte kalacağı süre, en fazla 30 gün.";
+"days" = "gün";
+"hours" = "saat";
+"minutes" = "dakika";
+
 /* Only on this desktop */
 "Only on this desktop" = "Yalnızca bu masaüstünde";

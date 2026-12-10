@@ -145,5 +145,13 @@
 "OK" = "OK";
 "Cancel" = "Cancel";
 
+/* Keep on line, for how long */
+"For how long" = "For how long";
+"Always" = "Always";
+"How long a photo stays on the line, up to 30 days." = "How long a photo stays on the line, up to 30 days.";
+"days" = "days";
+"hours" = "hours";
+"minutes" = "minutes";
+
 /* Only on this desktop */
 "Only on this desktop" = "Only on this desktop";

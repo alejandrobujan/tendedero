@@ -143,5 +143,13 @@
 "OK" = "OK";
 "Cancel" = "Ακύρωση";
 
+/* Keep on line, for how long */
+"For how long" = "Για πόση ώρα";
+"Always" = "Πάντα";
+"How long a photo stays on the line, up to 30 days." = "Πόσο μένει μια φωτογραφία στο σχοινί, έως 30 ημέρες.";
+"days" = "ημέρες";
+"hours" = "ώρες";
+"minutes" = "λεπτά";
+
 /* Only on this desktop */
 "Only on this desktop" = "Μόνο σε αυτήν την επιφάνεια εργασίας";
