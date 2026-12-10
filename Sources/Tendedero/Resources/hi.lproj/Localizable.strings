@@ -145,6 +145,9 @@
 "OK" = "ठीक है";
 "Cancel" = "रद्द करें";
 
+/* Keep the line down */
+"Keep the line down" = "रस्सी नीचे ही रखें";
+
 /* Keep on line, for how long */
 "For how long" = "कितने समय तक";
 "Always" = "हमेशा";

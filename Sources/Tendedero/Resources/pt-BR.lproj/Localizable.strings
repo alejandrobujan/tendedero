@@ -143,6 +143,9 @@
 "OK" = "OK";
 "Cancel" = "Cancelar";
 
+/* Keep the line down */
+"Keep the line down" = "Manter o varal abaixado";
+
 /* Keep on line, for how long */
 "For how long" = "Por quanto tempo";
 "Always" = "Sempre";

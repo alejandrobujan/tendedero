@@ -143,6 +143,9 @@
 "OK" = "확인";
 "Cancel" = "취소";
 
+/* Keep the line down */
+"Keep the line down" = "빨랫줄을 내려 둔 채로 두기";
+
 /* Keep on line, for how long */
 "For how long" = "남길 기간";
 "Always" = "계속";

@@ -143,6 +143,9 @@
 "OK" = "OK";
 "Cancel" = "キャンセル";
 
+/* Keep the line down */
+"Keep the line down" = "ロープを下ろしたままにする";
+
 /* Keep on line, for how long */
 "For how long" = "残す期間";
 "Always" = "無期限";

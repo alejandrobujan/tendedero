@@ -145,6 +145,9 @@
 "OK" = "OK";
 "Cancel" = "Ləğv et";
 
+/* Keep the line down */
+"Keep the line down" = "İpi aşağıda saxla";
+
 /* Keep on line, for how long */
 "For how long" = "Nə qədər müddətə";
 "Always" = "Həmişə";

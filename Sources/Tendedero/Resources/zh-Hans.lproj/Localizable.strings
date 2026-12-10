@@ -143,6 +143,9 @@
 "OK" = "好";
 "Cancel" = "取消";
 
+/* Keep the line down */
+"Keep the line down" = "保持晾衣绳放下";
+
 /* Keep on line, for how long */
 "For how long" = "保留时长";
 "Always" = "始终";

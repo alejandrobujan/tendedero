@@ -143,6 +143,9 @@
 "OK" = "Tamam";
 "Cancel" = "Vazgeç";
 
+/* Keep the line down */
+"Keep the line down" = "İp aşağıda kalsın";
+
 /* Keep on line, for how long */
 "For how long" = "Ne kadar süreyle";
 "Always" = "Her zaman";

@@ -145,6 +145,9 @@
 "OK" = "OK";
 "Cancel" = "Hủy";
 
+/* Keep the line down */
+"Keep the line down" = "Giữ dây phơi luôn hạ xuống";
+
 /* Keep on line, for how long */
 "For how long" = "Trong bao lâu";
 "Always" = "Luôn giữ";

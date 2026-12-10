@@ -63,6 +63,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Opened on purpose with the shortcut or the menu, which counts over a
     /// full screen app too, until the line tucks away.
     private var openedOnPurpose = false
+    /// Put away with the shortcut or Hide line while Keep the line down is
+    /// on: it stays up until brought down again.
+    private var tuckedByHand = false
+    /// When the line, kept down but tucked away, last asked whether it can
+    /// come back: twice a second at most.
+    private var keepDownCheckedAt = Date.distantPast
+
+    /// Keep the line down, from the menu: once down, the line stays while
+    /// something hangs on it, for photos to keep in view as you work. Off
+    /// unless turned on.
+    static var keepsDown: Bool {
+        get { UserDefaults.standard.bool(forKey: "keepLineDown") }
+        set { UserDefaults.standard.set(newValue, forKey: "keepLineDown") }
+    }
 
     // What brings the line down, from the menu bar's "Bring the line down".
     // Out of the box, the first two are on and the third off.
@@ -644,6 +658,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setRevealed(_ on: Bool) {
         guard on != isRevealed else { return }
         isRevealed = on
+        if on { tuckedByHand = false }
         line.revealed = on
         // It always comes down showing the newest.
         if on { line.scroll = 0 }
@@ -714,6 +729,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggle() {
         if isRevealed {
             setRevealed(false)
+            tuckedByHand = true
         } else {
             keepOpen = true
             wanted = true
@@ -877,6 +893,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             } else {
                 hotZoneSince = nil
+                comeBackIfKeptDown(now: now)
             }
             return
         }
@@ -911,8 +928,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // Gaps left by discarded photos close once the pointer moves away.
         if !inside { line.closeGaps() }
 
-        // A search keeps the line down until Escape or a click elsewhere.
-        let busy = pinned || searching || atUndoAnchor || GrabView.isDragging || GrabView.isShowingMenu || Share.shared.isOpen
+        // A search keeps the line down until Escape or a click elsewhere, and
+        // Keep the line down while something hangs on it.
+        let keptDown = Self.keepsDown && line.liveCount > 0
+        let busy = keptDown || pinned || searching || atUndoAnchor || GrabView.isDragging || GrabView.isShowingMenu || Share.shared.isOpen
             || line.pressedID != nil || now < peekUntil
         if inside || busy {
             awaySince = nil
@@ -924,6 +943,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 setRevealed(false)
             }
         }
+    }
+
+    /// Kept down, a line that went up by itself, for Mission Control, a full
+    /// screen app or another desktop, comes back down where it was once
+    /// that is over. Not after you put it away, and not while empty.
+    private func comeBackIfKeptDown(now: Date) {
+        guard Self.keepsDown, !tuckedByHand, line.liveCount > 0, !AreaEditor.isOpen,
+              now.timeIntervalSince(keepDownCheckedAt) >= 0.5 else { return }
+        keepDownCheckedAt = now
+        guard let screen = panel.screen ?? LinePanel.screenUnderPointer(),
+              !FullScreen.blocksLine(on: screen), !OneDesktop.blocksLine(on: screen),
+              !Self.missionControlIsOpen else { return }
+        if panel.screen == nil {
+            panel.placeOnScreen(screen)
+            updateCapacity()
+        }
+        wanted = true
+        refresh()
+        reveal()
     }
 
     /// The card under the pointer opens larger below the line. Not while
@@ -1387,6 +1425,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             toggleItem.keyEquivalentModifierMask = shortcut.modifiers
         }
         menu.addItem(toggleItem)
+
+        // Once down, the line stays while something hangs on it. Turned on,
+        // it comes down at once.
+        let keepDownItem = ClosureMenuItem(L("Keep the line down")) { [weak self] in
+            guard let self else { return }
+            Self.keepsDown.toggle()
+            self.tuckedByHand = false
+            self.keepDownCheckedAt = .distantPast
+            if Self.keepsDown { self.comeBackIfKeptDown(now: Date()) }
+        }
+        keepDownItem.state = Self.keepsDown ? .on : .off
+        menu.addItem(keepDownItem)
 
         let searchItem = ClosureMenuItem(L("Search the line")) { [weak self] in self?.startSearch() }
         if let shortcut = Shortcut.search, shortcut.key.count == 1 {

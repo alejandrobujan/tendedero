@@ -143,6 +143,9 @@
 "OK" = "OK";
 "Cancel" = "Ακύρωση";
 
+/* Keep the line down */
+"Keep the line down" = "Το σχοινί να μένει κάτω";
+
 /* Keep on line, for how long */
 "For how long" = "Για πόση ώρα";
 "Always" = "Πάντα";

@@ -143,6 +143,9 @@
 "OK" = "OK";
 "Cancel" = "Annulla";
 
+/* Keep the line down */
+"Keep the line down" = "Tieni il filo abbassato";
+
 /* Keep on line, for how long */
 "For how long" = "Per quanto tempo";
 "Always" = "Sempre";

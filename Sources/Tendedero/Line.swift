@@ -59,9 +59,12 @@ final class Line: ObservableObject {
             guard revealed != oldValue else { return }
             gustWork?.cancel()
             gustWork = nil
-            if revealed { scheduleGust(); refreshEdited() }
+            if revealed { revealedAt = Date(); scheduleGust(); refreshEdited() }
         }
     }
+    /// When the line last came down. The breeze blows for a minute after;
+    /// a line kept down then hangs still, so it costs nothing while you work.
+    private var revealedAt = Date.distantPast
 
     /// Card frames in window coordinates, reported by the views. The panel
     /// uses them to only catch clicks over photos and let the rest through.
@@ -981,7 +984,7 @@ final class Line: ObservableObject {
     /// makes it feel like an object and not a widget. Tucked away, it rests:
     /// ordering the panel out does not stop SwiftUI's animation work.
     private func scheduleGust() {
-        guard revealed else { return }
+        guard revealed, Date().timeIntervalSince(revealedAt) < 60 else { return }
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.revealed else { return }
             self.gustWork = nil
