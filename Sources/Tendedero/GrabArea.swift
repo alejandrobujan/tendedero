@@ -128,7 +128,7 @@ struct GrabArea: NSViewRepresentable {
             } else if item?.byHand == false {
                 menu.addItem(ClosureMenuItem(L("Unpin")) { line.unpin(id) })
             }
-            let inInbox = line.isInInbox(id)
+            let inInbox = line.trashesWhenTakenDown(id)
             menu.addItem(saveToDesktopItem([id]))
             menu.addItem(.separator())
             if kept {
@@ -190,7 +190,7 @@ struct GrabArea: NSViewRepresentable {
         }
         menu.addItem(saveToDesktopItem(ids))
         menu.addItem(.separator())
-        let inInbox = photos.allSatisfy { !$0.kept && line.isInInbox($0.id) }
+        let inInbox = photos.allSatisfy { !$0.kept && line.trashesWhenTakenDown($0.id) }
         let discard = ClosureMenuItem(inInbox ? L("Discard") : L("Take down")) { line.discard(ids) }
         discard.isEnabled = line.canDiscard(ids)
         menu.addItem(discard)

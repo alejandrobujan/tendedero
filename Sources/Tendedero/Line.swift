@@ -605,6 +605,17 @@ final class Line: ObservableObject {
         return Inbox.isTemporaryFile(item.url) || NoteFolder.contains(item.url)
     }
 
+    /// Whether taking the photo down sends its file to the Trash: one in
+    /// Tendedero's folder, or a screenshot that came by itself into the folder
+    /// you chose for screenshots. That folder holds files of your own too, so
+    /// there it is only ever your hand that does it: the cross, Take down,
+    /// Take everything down. A full line or a photo's time running out leaves
+    /// the file where it is, and so does anything hung by hand.
+    func trashesWhenTakenDown(_ id: UUID) -> Bool {
+        guard let item = items.first(where: { $0.id == id }), !item.isSecret else { return false }
+        return isInInbox(id) || (!item.byHand && Inbox.isInCustomFolder(item.url))
+    }
+
     func isOnDesktop(_ id: UUID) -> Bool {
         guard let item = items.first(where: { $0.id == id }) else { return false }
         return item.url.deletingLastPathComponent().standardizedFileURL == desktop.standardizedFileURL
@@ -612,7 +623,7 @@ final class Line: ObservableObject {
 
     /// What the button in a photo's corner does.
     enum Corner {
-        /// A file in Tendedero's folder: to the Trash.
+        /// A file in Tendedero's folder, or a screenshot in the one you chose: to the Trash.
         case trash
         /// A file anywhere else, or hung by hand: off the line, file untouched.
         case hide
@@ -623,7 +634,7 @@ final class Line: ObservableObject {
     func corner(of id: UUID) -> Corner {
         guard let item = items.first(where: { $0.id == id }) else { return .hide }
         if item.kept { return item.byHand ? .hide : .unpin }
-        return isInInbox(id) ? .trash : .hide
+        return trashesWhenTakenDown(id) ? .trash : .hide
     }
 
     /// The button in the corner.
@@ -636,7 +647,7 @@ final class Line: ObservableObject {
     func discard(_ id: UUID, quietly: Bool = false, step: UUID = UUID()) {
         if items.first(where: { $0.id == id })?.isSecret == true {
             drop(id, quietly: quietly)
-        } else if isInInbox(id), items.first(where: { $0.id == id })?.kept == false {
+        } else if trashesWhenTakenDown(id), items.first(where: { $0.id == id })?.kept == false {
             trash(id, quietly: quietly, step: step)
         } else if let item = items.first(where: { $0.id == id && !$0.falling }), let index = liveIndex(of: id) {
             drop(id, quietly: quietly)

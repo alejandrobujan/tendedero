@@ -12,8 +12,8 @@ import Foundation
 ///
 /// The folder is Pictures/Tendedero unless you choose another, or unless you
 /// used Tendedero before you could choose: then it stays the hidden folder in
-/// Application Support. In Tendedero's own folders a photo taken off the line
-/// goes to the Trash; in a folder you chose, the file stays.
+/// Application Support. A screenshot you take off the line goes to the Trash
+/// from either. In a folder you chose, a full line leaves the file there.
 ///
 /// The previous values are saved first and put back when the mode is turned
 /// off or the app quits, so macOS is never left pointing at a folder nobody
@@ -59,4 +59,7 @@ enum Inbox {
     /// In one of Tendedero's own folders, whichever is chosen now: a
     /// screenshot taken before a switch still goes to the Trash.
     static func isTemporaryFile(_ url: URL) -> Bool { settings.isTemporaryFile(url) }
+
+    /// Right in the folder you chose for screenshots.
+    static func isInCustomFolder(_ url: URL) -> Bool { settings.isInCustomFolder(url) }
 }

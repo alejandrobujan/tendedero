@@ -139,9 +139,10 @@ struct PeggedView: View {
             .opacity(dragging ? 0.45 : 1)
             .overlay(alignment: .topLeading) {
                 // Drawn here, clicked through GrabView, which sits on top. A
-                // cross sends a file in Tendedero's folder to the Trash; for a
-                // file anywhere else, or one hung by hand, it only hides it
-                // from the line. A pinned photo is unpinned instead.
+                // cross sends a screenshot to the Trash, from Tendedero's folder
+                // or the one you chose; for a file anywhere else, or one hung
+                // by hand, it only hides it from the line. A pinned photo is
+                // unpinned instead.
                 Image(systemName: cornerSymbol)
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(.primary)

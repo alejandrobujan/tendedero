@@ -59,6 +59,12 @@ final class InboxSettings {
     /// Tendedero's own folders.
     var customFolder: URL? { isOwn(folder) ? nil : folder }
 
+    /// Whether a file sits right in the folder you chose for screenshots.
+    func isInCustomFolder(_ url: URL) -> Bool {
+        guard let custom = customFolder else { return false }
+        return Self.resolved(url.deletingLastPathComponent()) == Self.resolved(custom)
+    }
+
     /// Whether this is one of Tendedero's own folders.
     func isOwn(_ url: URL) -> Bool {
         [defaultFolder, privateFolder].contains { Self.resolved($0) == Self.resolved(url) }

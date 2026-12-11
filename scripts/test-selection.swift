@@ -10,6 +10,10 @@ enum Inbox {
     static func isTemporaryFile(_ url: URL) -> Bool {
         url.standardizedFileURL.path.hasPrefix(folder.standardizedFileURL.path + "/")
     }
+    static var customFolder: URL?
+    static func isInCustomFolder(_ url: URL) -> Bool {
+        customFolder.map { url.deletingLastPathComponent().standardizedFileURL.path == $0.standardizedFileURL.path } ?? false
+    }
 }
 
 struct CheckFailed: Error { let message: String }
@@ -373,6 +377,31 @@ struct CheckFailed: Error { let message: String }
         _ = overflow.hang(try png("Overflow 3.png", in: Inbox.folder), quietly: true)
         try check(!overflow.items.contains { $0.id == firstID && !$0.falling } && FileManager.default.fileExists(atPath: first.path),
                   "A full line keeps the file of the screenshot it lets go")
+
+        // In the folder you chose for screenshots, your hand sends a new
+        // screenshot to the Trash; the line by itself never does.
+        let chosen = root.appendingPathComponent("chosen", isDirectory: true)
+        Inbox.customFolder = chosen
+        defer { Inbox.customFolder = nil }
+        let mine = self.line()
+        mine.maxItems = 2
+        let c1 = try png("Chosen 1.png", in: chosen), c2 = try png("Chosen 2.png", in: chosen)
+        let c3 = try png("Chosen 3.png", in: chosen), old = try png("Chosen old.png", in: chosen)
+        let c1ID = mine.hang(c1, quietly: true)!, c2ID = mine.hang(c2, quietly: true)!
+        try check(mine.corner(of: c1ID) == .trash, "A screenshot in the chosen folder shows the cross that trashes")
+        mine.discard(c2ID)
+        try check(!FileManager.default.fileExists(atPath: c2.path), "The cross sends a screenshot in the chosen folder to the Trash")
+        mine.putBack()
+        try check(FileManager.default.fileExists(atPath: c2.path), "Put back returns it to the chosen folder")
+        _ = mine.hang(c3, quietly: true)
+        try check(!mine.items.contains { $0.id == c1ID && !$0.falling } && FileManager.default.fileExists(atPath: c1.path),
+                  "A full line keeps the file of a screenshot in the chosen folder")
+        let oldLine = self.line()
+        let oldID = oldLine.hang(old, quietly: true, byHand: true)!
+        try check(oldLine.corner(of: oldID) == .hide, "A file hung by hand from the chosen folder is only taken off the line")
+        let outside = self.line()
+        let outsideID = outside.hang(try png("Elsewhere.png"), quietly: true)!
+        try check(outside.corner(of: outsideID) == .hide, "A file outside every screenshot folder is only taken off the line")
 
         // A copied image is private: off a full line, it goes to the Trash.
         let copies = self.line()
