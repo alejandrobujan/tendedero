@@ -85,10 +85,13 @@ struct LineView: View {
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
+            // A falling card stays mounted so its fall is not cut short, but
+            // it keeps no place: the others close up at once.
+            let live = shown.filter { !$0.falling }
             ZStack(alignment: .topLeading) {
                 Rope(width: width)
 
-                if line.items.isEmpty {
+                if !line.isSearching && live.isEmpty {
                     Hint()
                         .position(x: width / 2, y: Layout.ropeY(x: width / 2, width: width) + 34)
                         .transition(.opacity)
@@ -100,8 +103,11 @@ struct LineView: View {
                         .transition(.opacity)
                 }
 
-                ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
-                    let x = Layout.x(index: index, count: shown.count, width: width,
+                ForEach(Array(shown.enumerated()), id: \.element.id) { fullIndex, item in
+                    let slot = live.firstIndex(where: { $0.id == item.id })
+                    let index = slot ?? shown[..<fullIndex].filter { !$0.falling }.count
+                    let count = slot == nil ? live.count + 1 : live.count
+                    let x = Layout.x(index: index, count: max(count, 1), width: width,
                                      visible: line.visibleCount, scroll: scroll, pinned: pinned)
                     // On a line that scrolls, a photo reaching the edge of the
                     // screen, or the knot it slips behind, dims and stops taking
@@ -132,10 +138,13 @@ struct LineView: View {
                         // instead of falling: it is still on the line.
                         .transition(.opacity.combined(with: .offset(y: -40)))
                         .position(x: x, y: ropeY - Layout.pinAbove + (Layout.panelHeight - ropeY) / 2)
+                        // Already hidden. Do not slide it back into the hole
+                        // the others are closing.
+                        .transaction { t in if item.falling { t.animation = nil } }
                 }
             }
-            .animation(.spring(response: 0.55, dampingFraction: 0.78), value: shown.map(\.id))
-            .animation(.easeInOut(duration: 0.3), value: line.items.isEmpty)
+            .animation(.spring(response: 0.55, dampingFraction: 0.78), value: live.map(\.id))
+            .animation(.easeInOut(duration: 0.3), value: !line.isSearching && live.isEmpty)
             .animation(.spring(response: 0.55, dampingFraction: 0.78), value: line.items.map(\.kept))
             // Tucked away, the whole line waits above the top edge and slides
             // out from under the menu bar, the way an auto-hiding Dock does.
@@ -161,8 +170,9 @@ struct LineView: View {
     /// knot when pinned photos stay put, or else the left edge of the screen,
     /// and the right edge. Nil on a line that does not scroll.
     private func scrollBounds(width: CGFloat) -> ClosedRange<CGFloat>? {
-        guard Line.keepOnLine != nil, shown.count > line.visibleCount else { return nil }
-        let pinnedStay = Layout.pinnedEdge(count: shown.count, width: width,
+        let count = shown.filter { !$0.falling }.count
+        guard Line.keepOnLine != nil, count > line.visibleCount else { return nil }
+        let pinnedStay = Layout.pinnedEdge(count: count, width: width,
                                            visible: line.visibleCount, pinned: pinned) != nil
         let start = pinnedStay ? knotX(width: width) ?? 0 : 0
         // Reattaching to a Space window briefly gives the view zero width.
@@ -171,18 +181,20 @@ struct LineView: View {
     }
 
     /// Halfway between the last pinned photo and the next one, or half a
-    /// step past it when nothing hangs loose. The empty place a pinned photo
-    /// leaves still counts, so the knot stays put until the gaps close.
+    /// step past it when nothing hangs loose. A falling photo keeps no place,
+    /// so the knot moves in with the rest.
     private func knotX(width: CGFloat) -> CGFloat? {
-        guard let last = line.items.lastIndex(where: \.kept) else { return nil }
-        let x = { (i: Int) in Layout.x(index: i, count: line.items.count, width: width,
-                                       visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead) }
+        let live = line.items.filter { !$0.falling }
+        guard let last = live.lastIndex(where: \.kept) else { return nil }
+        let pinned = live.prefix { $0.kept }.count
+        let x = { (i: Int) in Layout.x(index: i, count: live.count, width: width,
+                                       visible: line.visibleCount, scroll: line.scroll, pinned: pinned) }
         // On a line that scrolls, the pinned photos stay put, and the knot with them.
-        if Layout.pinnedEdge(count: line.items.count, width: width,
-                             visible: line.visibleCount, pinned: line.pinnedLead) != nil {
+        if Layout.pinnedEdge(count: live.count, width: width,
+                             visible: line.visibleCount, pinned: pinned) != nil {
             return x(last) + Layout.spacing / 2
         }
-        let next = last + 1 < line.items.count ? x(last + 1) : x(last) + Layout.spacing
+        let next = last + 1 < live.count ? x(last + 1) : x(last) + Layout.spacing
         return (x(last) + next) / 2
     }
 }

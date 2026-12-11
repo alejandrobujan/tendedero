@@ -580,21 +580,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func fall(_ item: Pegged) {
         guard isPresent, isRevealed, !item.flying, !Self.reducesMotion, let screen = panel.screen,
-              let card = cardFrame(for: item.id),
+              let card = placedCard(for: item.id) ?? cardFrame(for: item.id),
               let image = item.thumb.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         CaptureFlight.fall(image: image, card: card, tilt: CGFloat(item.tilt), pinned: item.kept, on: screen)
     }
 
+    /// Where the card is drawn right now, in screen coordinates. The fall
+    /// starts there, including while the others are still sliding together.
+    private func placedCard(for id: UUID) -> CGRect? {
+        guard let rect = line.hitRects[id], rect.width > 2, rect.height > 2 else { return nil }
+        return CGRect(x: panel.frame.minX + rect.minX, y: panel.frame.maxY - rect.maxY,
+                      width: rect.width, height: rect.height)
+    }
+
     /// Where a card will hang, in screen coordinates, using the same layout
-    /// as the line view.
+    /// as the line view. A falling card keeps no place.
     private func cardFrame(for id: UUID) -> CGRect? {
-        guard let index = line.items.firstIndex(where: { $0.id == id }) else { return nil }
+        let live = line.items.filter { !$0.falling }
+        guard let index = live.firstIndex(where: { $0.id == id }) else { return nil }
         let width = panel.frame.width
-        let x = Layout.x(index: index, count: line.items.count, width: width,
+        let x = Layout.x(index: index, count: live.count, width: width,
                          visible: line.visibleCount, scroll: line.scroll, pinned: line.pinnedLead)
         let viewTop = Layout.ropeY(x: x, width: width) - Layout.pinAbove
         let cardTop = viewTop + PeggedView.cardOffsetBelowTop
-        let size = PeggedView.cardSize(for: line.items[index])
+        let size = PeggedView.cardSize(for: live[index])
         return CGRect(x: panel.frame.minX + x - size.width / 2,
                       y: panel.frame.maxY - cardTop - size.height,
                       width: size.width, height: size.height)
@@ -935,7 +944,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         holdPutBackKey((inside || atUndoAnchor) && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
         holdPhotoKeys(over: inside && !searching ? photo(under: mouse) : nil)
         holdSelectionKeys(inside && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
-        // Gaps left by discarded photos close once the pointer moves away.
+        // Hidden cards leave the list once the pointer moves away.
         if !inside { line.closeGaps() }
 
         // A search keeps the line down until Escape or a click elsewhere, and
