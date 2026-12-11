@@ -157,8 +157,8 @@ final class Line: ObservableObject {
     @Published var query = ""
     var isSearching: Bool { !SearchIndex.words(query).isEmpty }
 
-    /// What hangs, narrowed by the search. A photo that is falling stays,
-    /// so its fall is not cut short.
+    /// What hangs, narrowed by the search. A photo that is falling stays in
+    /// the list so its view is not torn down mid-fall, but it keeps no place.
     var shown: [Pegged] {
         let words = SearchIndex.words(query)
         guard !words.isEmpty else { return items }
@@ -171,9 +171,9 @@ final class Line: ObservableObject {
     /// before the knot, and never fall to make room.
     var keptCount: Int { items.filter { !$0.falling && $0.kept }.count }
 
-    /// How many photos at the start of the line are pinned, the empty
-    /// places of pinned ones that just came down included.
-    var pinnedLead: Int { items.prefix { $0.kept }.count }
+    /// How many photos at the start of the line are pinned. One that is
+    /// falling has already given its place back.
+    var pinnedLead: Int { items.filter { !$0.falling }.prefix { $0.kept }.count }
 
     /// The oldest photo that can fall: the first one past the knot.
     private var oldestLoose: Pegged? { items.first { !$0.falling && !$0.kept && !$0.held } }
@@ -270,25 +270,28 @@ final class Line: ObservableObject {
         onFall?(items[i])
         items[i].falling = true
         hitRects[id] = nil
+        // The card no longer takes a place, so the scroll range shrinks with it.
+        let most = CGFloat(max(0, liveCount - visibleCount)) * Layout.spacing
+        if scroll > most { scroll = most }
         save()
         if !quietly { play("Pop", volume: 0.25) }
         lastFall = Date()
     }
 
-    /// When the last photo started falling. A fallen photo keeps its empty
-    /// place while the pointer stays on the line, so the next cross stays
-    /// under it while discarding several in a row.
+    /// When the last photo started falling. It stays in the list until the
+    /// pointer leaves, so Put back can hang it where it was, and so the fall
+    /// is not cut off. The line does not keep a visible gap for it.
     private var lastFall = Date.distantPast
 
-    /// The pointer left the line: the gaps close, once the last photo has
-    /// finished falling.
+    /// The pointer left the line: drop the hidden cards, once the last one
+    /// has finished falling.
     func closeGaps() {
         guard items.contains(where: { $0.falling }),
               Date().timeIntervalSince(lastFall) >= 0.6 else { return }
         sweepFallen()
     }
 
-    /// The fallen photos leave their places and the rest close up.
+    /// The fallen photos leave the list. The line already gave their places back.
     private func sweepFallen() {
         items.removeAll { $0.falling }
     }
@@ -640,7 +643,7 @@ final class Line: ObservableObject {
 
     /// Moves along a line that holds more than fit, from a scroll gesture.
     func scroll(by delta: CGFloat) {
-        let most = CGFloat(max(0, items.count - visibleCount)) * Layout.spacing
+        let most = CGFloat(max(0, liveCount - visibleCount)) * Layout.spacing
         let next = min(most, max(0, scroll + delta))
         if next != scroll { scroll = next }
     }
