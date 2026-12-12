@@ -421,6 +421,7 @@ struct CheckFailed: Error { let message: String }
                   "A photo that just came never falls off a line full of pinned ones")
         try check(pinnedFull.hangKept(try png("Hung by hand.png")) && pinnedFull.items.filter { !$0.falling && $0.byHand }.count == 1,
                   "Hang on Tendedero pins a photo even on a full line")
+        try checkKeyboard()
         try checkDesktopCopies()
         try checkEditedElsewhere()
     }
@@ -613,6 +614,42 @@ struct CheckFailed: Error { let message: String }
         try check(try Data(contentsOf: newCapture) == originalBytes && !fm.fileExists(atPath: desktopCopy.path)
                   && line.items.filter { canonical($0.url) == canonical(newCapture) && !$0.falling }.count == 1,
                   "Undo after copy watcher callbacks preserves the original and restores exactly one card")
+    }
+
+    /// Arrows from the newest through every photo, pinned ones included;
+    /// Command and a number counts only the loose ones, from the newest.
+    func checkKeyboard() throws {
+        let line = line()
+        Line.keepOnLine = 100
+        var ids: [UUID] = []
+        for i in 0..<12 { ids.append(line.hang(try png("Key-\(i).png"), quietly: true)!) }
+        line.pin(ids[0], quietly: true)
+        line.pin(ids[1], quietly: true)
+        let order = line.items.map(\.id)
+        try check(line.highlighted == nil && line.numbered(1) == ids[11] && line.numbered(9) == ids[3] && line.numbered(10) == nil,
+                  "Command and a number counts the loose photos from the newest, up to nine")
+        try check(line.number(of: ids[11]) == 1 && line.number(of: ids[0]) == nil && line.number(of: ids[2]) == nil,
+                  "Pinned photos and those past the ninth carry no number")
+        line.moveHighlight(by: -1)
+        try check(line.highlighted == ids[11], "The first arrow lands on the newest photo")
+        for _ in 0..<9 { line.moveHighlight(by: -1) }
+        try check(line.highlighted == order[2] && line.scroll > 0, "The arrows reach older photos and scroll them into view")
+        let width: CGFloat = 1600, visible = line.visibleCount
+        let newest = width / 2 + CGFloat(visible - 1) * Layout.spacing / 2
+        let firstLoose = newest - CGFloat(visible - 1 - line.pinnedLead) * Layout.spacing
+        let x = Layout.x(index: 2, count: line.shown.count, width: width, visible: visible,
+                         scroll: line.scroll, pinned: line.pinnedLead)
+        try check(abs(x - firstLoose) < 0.5, "Scrolling stops once the highlighted photo hangs whole past the pinned ones")
+        line.moveHighlight(by: -1)
+        line.moveHighlight(by: -1)
+        try check(line.highlighted == order[0], "The arrows stop at the first pinned photo")
+        for _ in 0..<20 { line.moveHighlight(by: 1) }
+        try check(line.highlighted == ids[11], "Moving right stops at the newest")
+        line.discard(ids[11])
+        try check(line.highlighted == nil, "A photo taken down is no longer highlighted")
+        line.moveHighlight(by: -1)
+        try check(line.highlighted == ids[10], "The next arrow starts again from the newest")
+        Line.keepOnLine = nil
     }
 
     /// A replacement Space window attaches the hosting view before restoring

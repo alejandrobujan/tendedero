@@ -331,6 +331,77 @@ final class Line: ObservableObject {
         }
     }
 
+    // MARK: Choosing with the keyboard
+
+    /// The photo the arrow keys rest on, while the line is down because you
+    /// asked for it. Return copies it.
+    @Published private(set) var keyboardID: UUID?
+    /// Command is held while the keyboard has the line: each of the newest
+    /// photos shows the number that copies it.
+    @Published var showsNumbers = false
+
+    /// What the arrows move through: everything on the line as it hangs,
+    /// pinned photos included, left to right.
+    private var keyboardOrder: [Pegged] { shown.filter { !$0.falling && !$0.held } }
+
+    /// The highlighted photo, if it is still there to choose.
+    var highlighted: UUID? {
+        keyboardID.flatMap { id in keyboardOrder.contains { $0.id == id } ? id : nil }
+    }
+
+    /// The first press lands on the newest photo; the next ones move along,
+    /// bringing older ones into view on a line that scrolls.
+    func moveHighlight(by step: Int) {
+        let order = keyboardOrder
+        guard !order.isEmpty else { keyboardID = nil; NSSound.beep(); return }
+        let next: Int
+        if let id = highlighted, let i = order.firstIndex(where: { $0.id == id }) {
+            next = i + step
+            guard order.indices.contains(next) else { NSSound.beep(); return }
+        } else {
+            next = order.count - 1
+        }
+        keyboardID = order[next].id
+        bringIntoView(order[next].id)
+    }
+
+    func clearHighlight() {
+        keyboardID = nil
+        showsNumbers = false
+    }
+
+    /// The photo Command and a number copies: 1 is the newest of the photos
+    /// that come and go, 2 the one before, up to 9. Pinned ones always hang
+    /// in the same place, at the left end, and are left to the arrows.
+    func numbered(_ n: Int) -> UUID? {
+        let loose = keyboardOrder.filter { !$0.kept }
+        guard (1...9).contains(n), n <= loose.count else { return nil }
+        return loose[loose.count - n].id
+    }
+
+    func number(of id: UUID) -> Int? {
+        let loose = keyboardOrder.filter { !$0.kept }
+        guard let i = loose.lastIndex(where: { $0.id == id }) else { return nil }
+        let n = loose.count - i
+        return n <= 9 ? n : nil
+    }
+
+    /// Scrolls just enough for a photo to hang whole in view.
+    private func bringIntoView(_ id: UUID) {
+        guard !isSearching, Line.keepOnLine != nil else { return }
+        let all = shown
+        guard all.count > visibleCount, let i = all.firstIndex(where: { $0.id == id }) else { return }
+        let lead = Layout.anchorsPinned(pinnedLead, visible: visibleCount) ? pinnedLead : 0
+        guard i >= lead else { return }
+        // Measured from where the newest hangs: in view between there and
+        // the first place past the pinned ones.
+        let fromNewest = CGFloat(all.count - 1 - i) * Layout.spacing
+        let room = CGFloat(visibleCount - 1 - lead) * Layout.spacing
+        let most = CGFloat(max(0, items.count - visibleCount)) * Layout.spacing
+        let next = min(most, max(0, fromNewest - room, min(scroll, fromNewest)))
+        if next != scroll { scroll = next }
+    }
+
     // MARK: Selecting photos
 
     /// A selection follows the line's order, not the order of the clicks.

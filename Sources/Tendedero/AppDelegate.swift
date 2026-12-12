@@ -135,6 +135,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         searchBar = SearchBar(line: line)
         searchBar.onReturn = { [weak self] in self?.copyFirstMatch() }
         searchBar.onEnd = { [weak self] in self?.endSearch(tuckAway: true) }
+        searchBar.onArrow = { [weak self] in self?.line.moveHighlight(by: $0) }
+        searchBar.onNumber = { [weak self] n in
+            guard let self else { return }
+            guard let id = self.line.numbered(n) else { NSSound.beep(); return }
+            self.line.copy(id)
+            self.tuckAfterCopy()
+        }
         registerSearchShortcut()
         registerClearShortcut()
 
@@ -182,6 +189,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 MainActor.assumeIsolated {
                     // Opened on purpose counts for the Space it was opened on.
                     if name == NSWorkspace.activeSpaceDidChangeNotification { self?.openedOnPurpose = false }
+                    // Gone to another app, the keys go back to it.
+                    self?.holdKeyboard(false)
                     self?.refresh()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                         self?.refresh()
@@ -694,6 +703,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             holdPutBackKey(false)
             line.clearSelection()
             holdSelectionKeys(false)
+            holdKeyboard(false)
             pinned = false
             peekUntil = .distantPast
             panel.ignoresMouseEvents = true
@@ -714,30 +724,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Brings the line down and opens the search field under it.
     private func startSearch() {
+        tuckToken += 1
         if !isRevealed { toggle() }
         keepOpen = true
         pinned = true
         searchBar.show(below: panel.frame)
+        // The field has the keyboard: the arrows and numbers come from it.
+        holdKeyboard(false)
     }
 
     /// Return copies the newest photo, note or link that matches, and the
     /// line goes back up, as after picking a result in Spotlight.
     private func copyFirstMatch() {
-        guard line.isSearching, let item = line.shown.last(where: { !$0.falling }) else { return }
-        line.copy(item.id)
-        endSearch(tuckAway: true)
+        if let id = line.highlighted {
+            line.copy(id)
+        } else {
+            guard line.isSearching, let item = line.shown.last(where: { !$0.falling }) else { return }
+            line.copy(item.id)
+        }
+        tuckAfterCopy()
     }
 
     /// The whole line comes back. With Escape it also tucks away; after a
     /// click elsewhere it stays as it is.
     private func endSearch(tuckAway: Bool) {
         line.query = ""
+        line.clearHighlight()
         searchBar.hide()
         if tuckAway, isRevealed { setRevealed(false) }
     }
 
     @objc private func toggle() {
-        if isRevealed {
+        tuckToken += 1
+        if isRevealed && !keyboardHasLine && searchBar?.isShown != true {
+            // In view without the keys: down by itself for a capture or the
+            // pointer, or the keys went back while it stayed. The shortcut
+            // keeps it and hands it the keyboard; pressed again, it goes up.
+            keepOpen = true
+            openedOnPurpose = true
+            pinned = true
+            holdKeyboard(true)
+        } else if isRevealed {
             setRevealed(false)
             tuckedByHand = true
         } else {
@@ -748,6 +775,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             updateCapacity()
             refresh()
             reveal(pinned: true)
+            holdKeyboard(true)
         }
     }
 
@@ -935,6 +963,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         holdPutBackKey((inside || atUndoAnchor) && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
         holdPhotoKeys(over: inside && !searching ? photo(under: mouse) : nil)
         holdSelectionKeys(inside && !searching && !GrabView.isShowingMenu && !Share.shared.isOpen)
+        watchKeyboard(now: now)
         // Gaps left by discarded photos close once the pointer moves away.
         if !inside { line.closeGaps() }
 
@@ -985,7 +1014,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let local = panel.convertPoint(fromScreen: mouse)
         let flipped = CGPoint(x: local.x, y: panel.frame.height - local.y)
+        // Under the pointer, or else where the arrow keys rest.
         let hit = line.hitRects.first { $0.value.contains(flipped) }
+            ?? line.highlighted.flatMap { id in line.hitRects[id].map { (key: id, value: $0) } }
         // A hidden password has nothing to see larger.
         let item = hit.flatMap { hit in line.items.first { $0.id == hit.key && !$0.falling && !$0.flying && !$0.isSecret } }
         let card = hit.map {
@@ -1085,7 +1116,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         selectionKeys = []
         guard hold else { return }
         selectionKeys = [
-            HotKey(Shortcut(keyCode: kVK_Escape, modifiers: [], key: "\u{1b}")) { [weak self] in
+            // With the keyboard on the line, its own Escape does this first.
+            keyboardHasLine ? nil : HotKey(Shortcut(keyCode: kVK_Escape, modifiers: [], key: "\u{1b}")) { [weak self] in
                 self?.line.clearSelection()
             },
             HotKey(Shortcut(keyCode: kVK_ANSI_C, modifiers: [.command], key: "c")) { [weak self] in
@@ -1093,6 +1125,116 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 line.copy(line.selectedItems.map(\.id))
             },
         ].compactMap { $0 }
+    }
+
+    // MARK: Choosing with the keyboard
+
+    /// Brought down with the shortcut or from the menu, the line takes the
+    /// arrows, Command and a number, Return and Escape. They go back when it
+    /// goes up, when you click in or switch to another app, when you type
+    /// anything else, or after a few seconds without them: brought down
+    /// only to look, it never keeps the arrows from the app you go back to.
+    /// Down by itself, for a capture or the pointer, it takes none of them.
+    private var keyboardKeys: [HotKey] = []
+    private var keyboardHasLine = false
+    private var keyboardClickMonitor: Any?
+    /// When the line took the keys, or one of them was last pressed.
+    private var keyboardUsedAt = Date.distantPast
+    private static let keyboardIdle: TimeInterval = 8
+
+    private func holdKeyboard(_ hold: Bool) {
+        let hold = hold && isRevealed && searchBar?.isShown != true
+        guard hold != keyboardHasLine else { return }
+        // The selection's Escape steps aside, or comes back; the pointer
+        // takes it again on the next tick.
+        selectionKeys = []
+        selectionKeysHeld = false
+        keyboardHasLine = hold
+        keyboardKeys = []
+        guard hold else {
+            line.clearHighlight()
+            if let monitor = keyboardClickMonitor { NSEvent.removeMonitor(monitor) }
+            keyboardClickMonitor = nil
+            return
+        }
+        keyboardUsedAt = Date()
+        keyboardClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.holdKeyboard(false) }
+        }
+        func key(_ code: Int, _ modifiers: NSEvent.ModifierFlags = [], _ action: @escaping (AppDelegate) -> Void) -> HotKey? {
+            HotKey(Shortcut(keyCode: code, modifiers: modifiers, key: "")) { [weak self] in
+                guard let self else { return }
+                self.keyboardUsedAt = Date()
+                action(self)
+            }
+        }
+        var keys: [HotKey?] = [
+            key(kVK_LeftArrow) { $0.line.moveHighlight(by: -1) },
+            key(kVK_RightArrow) { $0.line.moveHighlight(by: 1) },
+            // The highlighted photo, or with none yet the newest, as the
+            // first result in Spotlight.
+            key(kVK_Return) { $0.copyAndTuck($0.line.highlighted ?? $0.line.numbered(1)) },
+            key(kVK_Escape) { delegate in
+                if !delegate.line.selectedIDs.isEmpty { delegate.line.clearSelection(); return }
+                delegate.setRevealed(false)
+                delegate.tuckedByHand = true
+            },
+        ]
+        let digits = [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
+        for (i, code) in digits.enumerated() {
+            keys.append(key(code, .command) { $0.copyAndTuck($0.line.numbered(i + 1)) })
+        }
+        keyboardKeys = keys.compactMap { $0 }
+    }
+
+    /// Each tick: Command shows the numbers, and the
+    /// keys go back once they are left alone or something else is typed.
+    private func watchKeyboard(now: Date) {
+        guard keyboardHasLine else { return }
+        let sinceOurs = now.timeIntervalSince(keyboardUsedAt)
+        // Read from the session, which needs no permission: a key pressed
+        // after the last of ours was typed into another app.
+        let sinceAnyKey = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
+        // A key of ours is counted here a moment before its action stamps
+        // it, so a key is judged only once that moment has passed.
+        let typedElsewhere = sinceAnyKey > 0.2 && sinceAnyKey < sinceOurs - 0.3
+        if sinceOurs > Self.keyboardIdle || typedElsewhere {
+            holdKeyboard(false)
+            return
+        }
+        // NSEvent's copy only follows the events this app receives, and
+        // the keyboard is another app's.
+        let flags = CGEventSource.flagsState(.combinedSessionState)
+        let command = flags.contains(.maskCommand)
+            && flags.isDisjoint(with: [.maskAlternate, .maskControl, .maskShift])
+        if line.showsNumbers != command { line.showsNumbers = command }
+        // Holding Command to read the numbers is using them too.
+        if command { keyboardUsedAt = now }
+    }
+
+    /// Copied, and the line goes back up, as after Return in a search.
+    private func copyAndTuck(_ id: UUID?) {
+        guard let id else { NSSound.beep(); return }
+        line.copy(id)
+        tuckAfterCopy()
+    }
+
+    private var tuckToken = 0
+
+    /// Up a moment after a copy from the keyboard, so its Copied shows
+    /// first. The keys go back at once; the shortcut in between keeps the
+    /// line down.
+    private func tuckAfterCopy() {
+        holdKeyboard(false)
+        tuckToken += 1
+        let token = tuckToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
+            guard let self, self.tuckToken == token else { return }
+            if self.searchBar?.isShown == true { self.endSearch(tuckAway: true); return }
+            guard self.isRevealed else { return }
+            self.setRevealed(false)
+            self.tuckedByHand = true
+        }
     }
 
     /// The photo whose card is under the pointer, if any.
@@ -1429,7 +1571,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.removeAllItems()
 
         let toggleItem = ClosureMenuItem(isRevealed ? L("Hide line") : L("Show line")) { [weak self] in
-            self?.toggle()
+            guard let self else { return }
+            // Hide line hides, even a line that came down by itself.
+            if self.isRevealed {
+                self.setRevealed(false)
+                self.tuckedByHand = true
+            } else {
+                self.toggle()
+            }
         }
         if let shortcut = Shortcut.current, shortcut.key.count == 1 {
             toggleItem.keyEquivalent = shortcut.key

@@ -69,6 +69,8 @@ Göstəricini menyu panelinin ortasında saxlayın, ip aşağı enir. Uzaqlaşd�
 | Menyu panelində istənilən yerə klik | İpi yığır. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | İpi göstərir və ya gizlədir. Menyu panelində Qısayol bölməsindən dəyişdirmək olar. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | İpdə axtarır. Menyu panelində Qısayol bölməsindən dəyişdirmək olar. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> iki qısayoldan birindən sonra | İp boyunca hərəkət edir, bərkidilmiş şəkillər də daxil. <kbd>↩</kbd> seçilmiş olanı kopyalayır. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd>–<kbd>9</kbd> iki qısayoldan birindən sonra | Ən yenilərdən birini kopyalayır: 1 ən son gələndir. Nömrələri görmək üçün <kbd>⌘</kbd> düyməsini basılı saxlayın. |
 
 <br>
 

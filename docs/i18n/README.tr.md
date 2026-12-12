@@ -69,6 +69,8 @@ Aldığınız her ekran görüntüsü ve kopyaladığınız her şey, ekranını
 | Menü çubuğunda herhangi bir yere tıkla | İpi geri kaldırır. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | İpi gösterir ya da gizler. Menü çubuğundaki Kısayol bölümünden değiştirilebilir. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | İpte ara. Menü çubuğundaki Kısayol bölümünden değiştirilebilir. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> iki kısayoldan birinden sonra | İp boyunca gezin, sabitlenmiş fotoğraflar dahil. <kbd>↩</kbd> vurgulananı kopyalar. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd>–<kbd>9</kbd> iki kısayoldan birinden sonra | En yenilerden birini kopyalar: 1 en son gelendir. Numaraları görmek için <kbd>⌘</kbd> tuşunu basılı tutun. |
 
 <br>
 

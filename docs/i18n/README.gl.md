@@ -69,6 +69,8 @@ Leva o punteiro ao centro da barra de menús e a corda baixa. Apártao e desapar
 | Facer clic en calquera sitio da barra de menús | Recolle a corda. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Amosa ou oculta a corda. Cámbiase en Atallo, na barra de menús. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Busca na corda. Cámbiase en Atallo, na barra de menús. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> tras calquera dos dous atallos | Percorre a corda, fixadas incluídas. <kbd>↩</kbd> copia a resaltada. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd> a <kbd>9</kbd> tras calquera dos dous atallos | Copia unha das máis novas: a 1 é a última en chegar. Mantén <kbd>⌘</kbd> para ver os números. |
 
 <br>
 

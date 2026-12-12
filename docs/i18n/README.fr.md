@@ -69,6 +69,8 @@ Posez le pointeur au milieu de la barre des menus et la corde descend. Éloignez
 | Cliquer n’importe où dans la barre des menus | La range. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Affiche ou masque la corde. Modifiable dans Raccourci, dans la barre des menus. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Recherche sur la corde. Modifiable dans Raccourci, dans la barre des menus. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> après l’un des deux raccourcis | Parcourt la corde, photos épinglées comprises. <kbd>↩</kbd> copie celle en surbrillance. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd> à <kbd>9</kbd> après l’un des deux raccourcis | Copie l’une des plus récentes : 1 est la dernière arrivée. Maintenez <kbd>⌘</kbd> pour voir les numéros. |
 
 <br>
 

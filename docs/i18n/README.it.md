@@ -69,6 +69,8 @@ Porta il puntatore al centro della barra dei menu e il filo scende. Allontanalo 
 | Fare clic in un punto qualsiasi della barra dei menu | Ritira il filo. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Mostra o nasconde il filo. Si cambia in Scorciatoia, nella barra dei menu. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Cerca sul filo. Si cambia in Scorciatoia, nella barra dei menu. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> dopo una delle due scorciatoie | Scorre il filo, foto fissate comprese. <kbd>↩</kbd> copia quella evidenziata. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd> a <kbd>9</kbd> dopo una delle due scorciatoie | Copia una delle più recenti: 1 è l’ultima arrivata. Tieni premuto <kbd>⌘</kbd> per vedere i numeri. |
 
 <br>
 

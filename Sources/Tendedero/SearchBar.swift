@@ -13,6 +13,10 @@ final class SearchBar: NSObject, NSWindowDelegate {
     /// ends and the line goes up. Clicking a photo on the line is not
     /// outside: the line never takes the keyboard from the field.
     var onEnd: () -> Void = {}
+    /// Left and right arrows move along the matches, Command and a number
+    /// copies one of the newest, as on a line brought down with the shortcut.
+    var onArrow: (Int) -> Void = { _ in }
+    var onNumber: (Int) -> Void = { _ in }
 
     var isShown: Bool { panel.isVisible }
 
@@ -26,6 +30,9 @@ final class SearchBar: NSObject, NSWindowDelegate {
             onSubmit: { [weak self] in self?.onReturn() },
             onEscape: { [weak self] in self?.escape() }))
         panel.onEscape = { [weak self] in self?.escape() }
+        panel.onArrow = { [weak self] in self?.onArrow($0) }
+        panel.onNumber = { [weak self] in self?.onNumber($0) }
+        panel.onCommand = { [weak line] held in line?.showsNumbers = held }
     }
 
     /// Under the line, in the middle of its screen.
@@ -37,6 +44,7 @@ final class SearchBar: NSObject, NSWindowDelegate {
     }
 
     func hide() {
+        line.showsNumbers = false
         panel.orderOut(nil)
     }
 
@@ -55,6 +63,33 @@ final class SearchBar: NSObject, NSWindowDelegate {
 /// Spotlight does, and floats over every app and Space.
 private final class SearchPanel: NSPanel {
     var onEscape: () -> Void = {}
+    var onArrow: (Int) -> Void = { _ in }
+    var onNumber: (Int) -> Void = { _ in }
+    var onCommand: (Bool) -> Void = { _ in }
+
+    /// The number row from 1 to 9, as kVK_ANSI_1 to kVK_ANSI_9.
+    static let digitKeys: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25]
+
+    /// Taken before the field sees them: what is typed is short, and moving
+    /// the caret in it matters less than moving along the line.
+    override func sendEvent(_ event: NSEvent) {
+        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function, .capsLock])
+        switch event.type {
+        case .keyDown where mods.isEmpty && (event.keyCode == 123 || event.keyCode == 124):
+            onArrow(event.keyCode == 123 ? -1 : 1)
+            return
+        case .keyDown where mods == .command:
+            // By key, not character: on AZERTY the same keys type & é " …
+            if let i = Self.digitKeys.firstIndex(of: event.keyCode) {
+                onNumber(i + 1)
+                return
+            }
+        case .flagsChanged:
+            onCommand(mods == .command)
+        default: break
+        }
+        super.sendEvent(event)
+    }
 
     init() {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],

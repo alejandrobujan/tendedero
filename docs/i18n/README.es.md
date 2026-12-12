@@ -69,6 +69,8 @@ Lleva el puntero al centro de la barra de menús y la cuerda baja. Apártalo y d
 | Hacer clic en cualquier sitio de la barra de menús | Recoge la cuerda. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Muestra u oculta la cuerda. Se cambia en Atajo, en la barra de menús. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Busca en la cuerda. Se cambia en Atajo, en la barra de menús. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> tras cualquiera de los dos atajos | Recorre la cuerda, fijadas incluidas. <kbd>↩</kbd> copia la resaltada. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd> a <kbd>9</kbd> tras cualquiera de los dos atajos | Copia una de las más nuevas: la 1 es la última en llegar. Mantén <kbd>⌘</kbd> para ver los números. |
 
 <br>
 

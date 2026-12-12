@@ -69,6 +69,8 @@
 | 点击菜单栏任意处 | 把绳子收起来。 |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | 显示或隐藏绳子。可在菜单栏的「快捷键」中更改。 |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | 在晾衣绳上搜索。可在菜单栏的「快捷键」中更改。 |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> 按任一快捷键后 | 沿着晾衣绳移动，固定的照片也包括在内。按 <kbd>↩</kbd> 复制高亮的那张。 |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd>到<kbd>9</kbd> 按任一快捷键后 | 复制最新的几张之一：1 是最后到达的。按住 <kbd>⌘</kbd> 可看到编号。 |
 
 <br>
 

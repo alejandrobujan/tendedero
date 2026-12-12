@@ -69,6 +69,8 @@ Pare o ponteiro no meio da barra de menus e o varal desce. Afaste-o e ele some.
 | Clicar em qualquer lugar da barra de menus | Recolhe o varal. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Mostra ou oculta o varal. Altere em Atalho, na barra de menus. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Busca no varal. Altere em Atalho, na barra de menus. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> depois de qualquer um dos dois atalhos | Percorre o varal, fotos fixadas incluídas. <kbd>↩</kbd> copia a destacada. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd> a <kbd>9</kbd> depois de qualquer um dos dois atalhos | Copia uma das mais novas: 1 é a última a chegar. Segure <kbd>⌘</kbd> para ver os números. |
 
 <br>
 

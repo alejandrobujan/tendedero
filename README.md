@@ -67,6 +67,8 @@ Rest the pointer in the middle of the menu bar and it glides down. Move away and
 | Click anything in the menu bar | Put it away. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Show or hide the line. Change it under Shortcut in the menu bar. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Search the line. Change it under Shortcut in the menu bar. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> after either shortcut | Move along the line, pinned photos included. <kbd>↩</kbd> copies the highlighted one. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd> to <kbd>9</kbd> after either shortcut | Copy one of the newest: 1 is the last to arrive. Hold <kbd>⌘</kbd> to see the numbers. |
 
 <br>
 

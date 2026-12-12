@@ -69,6 +69,8 @@ Mỗi ảnh chụp màn hình bạn tạo ra, và mọi thứ bạn sao chép, �
 | Nhấp vào bất kỳ đâu trên thanh menu | Thu gọn dây phơi. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>T</kbd> | Hiện hoặc ẩn dây phơi. Đổi phím tắt tại mục Phím tắt trên thanh menu. |
 | <kbd>⌃</kbd>&thinsp;<kbd>⌥</kbd>&thinsp;<kbd>F</kbd> | Tìm trên dây phơi. Đổi phím tắt tại mục Phím tắt trên thanh menu. |
+| <kbd>←</kbd>&thinsp;<kbd>→</kbd> sau một trong hai phím tắt | Di chuyển dọc dây phơi, kể cả ảnh đã ghim. <kbd>↩</kbd> sao chép ảnh đang được làm nổi bật. |
+| <kbd>⌘</kbd>&thinsp;<kbd>1</kbd> đến <kbd>9</kbd> sau một trong hai phím tắt | Sao chép một trong những ảnh mới nhất: 1 là ảnh đến sau cùng. Giữ <kbd>⌘</kbd> để xem số. |
 
 <br>
 
