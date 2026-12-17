@@ -134,7 +134,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         registerShortcut()
         searchBar = SearchBar(line: line)
         searchBar.onReturn = { [weak self] in self?.copyFirstMatch() }
-        searchBar.onEnd = { [weak self] in self?.endSearch(tuckAway: true) }
+        // Escape ends the search; a line kept down stays where it is.
+        searchBar.onEnd = { [weak self] in self?.endSearch(tuckAway: !Self.keepsDown) }
         searchBar.onArrow = { [weak self] in self?.line.moveHighlight(by: $0) }
         searchBar.onNumber = { [weak self] n in
             guard let self else { return }
@@ -1223,15 +1224,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Up a moment after a copy from the keyboard, so its Copied shows
     /// first. The keys go back at once; the shortcut in between keeps the
-    /// line down.
+    /// line down. A line kept down stays down: only the search ends.
     private func tuckAfterCopy() {
         holdKeyboard(false)
         tuckToken += 1
         let token = tuckToken
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
             guard let self, self.tuckToken == token else { return }
-            if self.searchBar?.isShown == true { self.endSearch(tuckAway: true); return }
+            let keptDown = Self.keepsDown && self.line.liveCount > 0
+            if self.searchBar?.isShown == true { self.endSearch(tuckAway: !keptDown); return }
             guard self.isRevealed else { return }
+            if keptDown {
+                // Down as Keep the line down holds it, not as the shortcut did.
+                self.pinned = false
+                return
+            }
             self.setRevealed(false)
             self.tuckedByHand = true
         }
