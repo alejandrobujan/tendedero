@@ -385,6 +385,7 @@ final class GrabView: NSView, NSDraggingSource {
         guard let url else { return }
 
         let group = dragGroup()
+        ShareableDragProvider.begin()
         let items: [NSDraggingItem]
         if group.count > 1 {
             // A small pile, each with its own picture, set off a little.
@@ -429,7 +430,7 @@ final class GrabView: NSView, NSDraggingSource {
     /// A photo drags as its file. A note drags as its words for apps, styled
     /// when it has a style, and as its file for Finder.
     private static func dragWriter(for url: URL) -> NSPasteboardWriting {
-        guard isText(url) else { return url as NSURL }
+        guard isText(url) else { return ShareableDragProvider.writer(for: url) }
         let item = NSPasteboardItem()
         if url.pathExtension.lowercased() == "rtf", let data = try? Data(contentsOf: url),
            let rich = NSAttributedString(rtf: data, documentAttributes: nil) {
@@ -526,6 +527,43 @@ final class GrabView: NSView, NSDraggingSource {
     }
 }
 
+/// A HEIC photo drags as the copy any app can open, as it copies, decided
+/// only when it is dropped. Dropped on Finder or the Desktop it is the photo
+/// itself, which moves there to be kept, as any other; on the Trash it is
+/// Tendedero that trashes the photo.
+final class ShareableDragProvider: NSObject, NSPasteboardItemDataProvider {
+    private static var live: [ShareableDragProvider] = []
+    private let url: URL
+    private let place: URL
+
+    private init(_ url: URL, place: URL) {
+        self.url = url
+        self.place = place
+    }
+
+    /// A new drag: the last one's copies go.
+    @MainActor static func begin() {
+        live = []
+        try? FileManager.default.removeItem(at: Line.shareableCopies("Dragged"))
+    }
+
+    @MainActor static func writer(for url: URL) -> NSPasteboardWriting {
+        guard ["heic", "heif"].contains(url.pathExtension.lowercased()) else { return url as NSURL }
+        let place = Line.shareableCopies("Dragged").appendingPathComponent("\(live.count)", isDirectory: true)
+        let provider = ShareableDragProvider(url, place: place)
+        live.append(provider)
+        let item = NSPasteboardItem()
+        item.setDataProvider(provider, forTypes: [.fileURL])
+        return item
+    }
+
+    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        guard type == .fileURL else { return }
+        let file = SecretDragProvider.overFinder() ? url : Line.shareable(url, in: place)
+        item.setString(file.absoluteString, forType: .fileURL)
+    }
+}
+
 /// Hands a dragged password over when it is dropped, unless it is dropped
 /// on Finder or the Desktop, where it would end up in a text clipping file.
 final class SecretDragProvider: NSObject, NSPasteboardItemDataProvider {
@@ -540,7 +578,7 @@ final class SecretDragProvider: NSObject, NSPasteboardItemDataProvider {
 
     /// Whether the topmost window under the pointer is Finder's: a folder's
     /// window or the Desktop. Owner names need no permission to read.
-    private static func overFinder() -> Bool {
+    static func overFinder() -> Bool {
         let mouse = NSEvent.mouseLocation
         let top = NSScreen.screens.map(\.frame.maxY).max() ?? 0
         let point = CGPoint(x: mouse.x, y: top - mouse.y)

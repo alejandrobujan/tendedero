@@ -1,7 +1,9 @@
 import AppKit
 import AVFoundation
 import Combine
+import ImageIO
 import os
+import UniformTypeIdentifiers
 
 let log = Logger(subsystem: "app.tendedero.Tendedero", category: "line")
 
@@ -505,7 +507,8 @@ final class Line: ObservableObject {
             onClipboard = (urls, pb.changeCount)
             return
         }
-        let entries = urls.map { url in
+        let files = clipboardFiles(urls)
+        let entries = zip(urls, files).map { url, file in
             let entry = NSPasteboardItem()
             // A note is its words, styled and plain, marked as Tendedero's
             // own so it is not hung again.
@@ -525,7 +528,7 @@ final class Line: ObservableObject {
             // Each photo has its own image and file representation. Apps
             // that accept several files can paste the whole selection.
             if !isRecording(url), let png = pngData(url) { entry.setData(png, forType: .png) }
-            entry.setString(url.absoluteString, forType: .fileURL)
+            entry.setString(file.absoluteString, forType: .fileURL)
             return entry
         }
         let pb = pasteboard
@@ -1202,6 +1205,48 @@ final class Line: ObservableObject {
         guard soundOn, let sound = NSSound(named: name)?.copy() as? NSSound else { return }
         sound.volume = volume
         Self.sounds.async { sound.play() }
+    }
+
+    /// Where the copies of HEIC photos wait, while they are on the
+    /// clipboard or being dragged.
+    nonisolated static func shareableCopies(_ kind: String) -> URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "Tendedero", isDirectory: true)
+            .appendingPathComponent(kind, isDirectory: true)
+    }
+    static var clipboardCopies: URL { shareableCopies("Copied") }
+
+    /// The file a photo is handed to other apps as. Chrome, and the apps and
+    /// web pages built on it, take the file over the picture and cannot show
+    /// a HEIC, as the iPhone saves photos. So a HEIC photo goes as a JPEG
+    /// with its own name, or as a PNG when it has see-through parts, as the
+    /// iPhone itself shares one with what cannot open it. Any other photo
+    /// goes as itself, and the photo on the line stays as it is.
+    nonisolated static func shareable(_ url: URL, in place: URL) -> URL {
+        guard ["heic", "heif"].contains(url.pathExtension.lowercased()),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return url }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let clear = properties?[kCGImagePropertyHasAlpha] as? Bool == true
+        let copy = place.appendingPathComponent(url.deletingPathExtension().lastPathComponent)
+            .appendingPathExtension(clear ? "png" : "jpg")
+        guard (try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)) != nil,
+              let target = CGImageDestinationCreateWithURL(copy as CFURL, (clear ? UTType.png : UTType.jpeg).identifier as CFString, 1, nil)
+        else { return url }
+        // From the source, so its orientation and the rest of what it says
+        // about itself come along.
+        CGImageDestinationAddImageFromSource(target, source, 0,
+                                             clear ? nil : [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+        return CGImageDestinationFinalize(target) ? copy : url
+    }
+
+    /// The last copies make way for the new ones, each in a folder of its
+    /// own, so two photos with the same name both keep it.
+    private func clipboardFiles(_ urls: [URL]) -> [URL] {
+        let folder = Self.clipboardCopies
+        try? FileManager.default.removeItem(at: folder)
+        return urls.enumerated().map { i, url in
+            Self.shareable(url, in: folder.appendingPathComponent("\(i)", isDirectory: true))
+        }
     }
 
     private func pngData(_ url: URL) -> Data? {

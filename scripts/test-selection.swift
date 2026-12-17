@@ -422,6 +422,7 @@ struct CheckFailed: Error { let message: String }
         try check(pinnedFull.hangKept(try png("Hung by hand.png")) && pinnedFull.items.filter { !$0.falling && $0.byHand }.count == 1,
                   "Hang on Tendedero pins a photo even on a full line")
         try checkKeyboard()
+        try checkHEICCopies()
         try checkDesktopCopies()
         try checkEditedElsewhere()
     }
@@ -618,6 +619,53 @@ struct CheckFailed: Error { let message: String }
 
     /// Arrows from the newest through every photo, pinned ones included;
     /// Command and a number counts only the loose ones, from the newest.
+    /// A HEIC photo goes on the clipboard as a JPEG file, or a PNG one when
+    /// it has see-through parts, with its own name; any other photo as itself.
+    func checkHEICCopies() throws {
+        func heic(_ name: String, clear: Bool) throws -> URL {
+            let url = root.appendingPathComponent("heic", isDirectory: true).appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let context = CGContext(data: nil, width: 240, height: 140, bitsPerComponent: 8, bytesPerRow: 0,
+                                    space: CGColorSpaceCreateDeviceRGB(),
+                                    bitmapInfo: (clear ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue)!
+            context.setFillColor(CGColor(red: 0.9, green: 0.4, blue: 0.2, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: clear ? 120 : 240, height: 140))
+            let output = CGImageDestinationCreateWithURL(url as CFURL, UTType.heic.identifier as CFString, 1, nil)!
+            CGImageDestinationAddImage(output, context.makeImage()!, nil)
+            guard CGImageDestinationFinalize(output) else { throw CheckFailed(message: "Could not write HEIC fixture") }
+            return url
+        }
+        let line = line()
+        let photo = try heic("IMG_0001.heic", clear: false), cutOut = try heic("Sticker.heic", clear: true)
+        let plain = try png("Plain.png")
+        let photoID = line.hang(photo, quietly: true)!, cutOutID = line.hang(cutOut, quietly: true)!
+        let plainID = line.hang(plain, quietly: true)!
+        let copies = Line.clipboardCopies.standardizedFileURL.path
+
+        line.copy(photoID)
+        let jpeg = copiedURLs.first
+        try check(jpeg?.lastPathComponent == "IMG_0001.jpg" && jpeg?.standardizedFileURL.path.hasPrefix(copies) == true
+                  && UTType(filenameExtension: jpeg!.pathExtension) == .jpeg
+                  && CGImageSourceCreateWithURL(jpeg! as CFURL, nil).flatMap { CGImageSourceGetType($0) } as String? == UTType.jpeg.identifier
+                  && pasteboard.pasteboardItems?.first?.data(forType: .png) != nil,
+                  "A HEIC photo is copied as a JPEG file with its own name, with its picture as PNG")
+        try check(FileManager.default.fileExists(atPath: photo.path), "The HEIC photo itself stays as it is")
+
+        line.copy(cutOutID)
+        let png = copiedURLs.first
+        let props = png.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
+        try check(png?.lastPathComponent == "Sticker.png" && props?[kCGImagePropertyHasAlpha] as? Bool == true,
+                  "A HEIC with see-through parts is copied as a PNG file that keeps them")
+        try check(jpeg.map { !FileManager.default.fileExists(atPath: $0.path) } == true,
+                  "The last copy makes way for the new one")
+
+        line.copy([photoID, cutOutID, plainID])
+        try check(copiedURLs.map(\.lastPathComponent) == ["IMG_0001.jpg", "Sticker.png", "Plain.png"]
+                  && copiedURLs.last?.standardizedFileURL == plain.standardizedFileURL,
+                  "Several photos copy together, and a PNG goes as itself")
+        try? FileManager.default.removeItem(at: Line.clipboardCopies)
+    }
+
     func checkKeyboard() throws {
         let line = line()
         Line.keepOnLine = 100
