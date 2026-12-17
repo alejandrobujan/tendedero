@@ -8,7 +8,8 @@ import Carbon
 ///
 /// Off until the user turns it on. The pasteboard has no change notification,
 /// so its change count is checked twice a second; what was copied is only read
-/// once its types say it is a picture and nothing else.
+/// once its types say it is a picture and nothing else, and only when it was
+/// copied on this Mac.
 @MainActor
 final class ClipboardWatcher {
     private let onImage: (URL) -> Void
@@ -89,6 +90,7 @@ final class ClipboardWatcher {
         guard timer == nil else { return }
         // Whatever is on the clipboard already is old news.
         lastCount = NSPasteboard.general.changeCount
+        movedBefore = Self.secondsSince(Self.movements)
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
         }
@@ -102,10 +104,56 @@ final class ClipboardWatcher {
     }
 
     private func check() {
-        let pb = NSPasteboard.general
-        let count = pb.changeCount
-        guard count != lastCount else { return }
+        let count = NSPasteboard.general.changeCount
+        guard count != lastCount else {
+            // Taken while the clipboard is still as it was, so it tells
+            // whether the pointer was on this Mac before the next copy.
+            movedBefore = Self.secondsSince(Self.movements)
+            return
+        }
         lastCount = count
+        let moved = movedBefore
+        // macOS notes key presses and clicks only every half second, so the
+        // ⌘C behind a copy may not show yet: look again a moment later.
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settle) { [weak self] in
+            // Copied over again in the meantime: that copy is the one that
+            // counts. Turned off in the meantime: nothing hangs.
+            guard let self, self.timer != nil, NSPasteboard.general.changeCount == count else { return }
+            let key = Self.secondsSince([.keyDown])
+            let click = Self.secondsSince([.leftMouseUp, .rightMouseUp, .otherMouseUp])
+            let recent = Self.gestureWindow + Self.settle
+            // A click only counts when the pointer was already here: one that
+            // comes in from another computer, clipboard and all, often lands
+            // on a window right away.
+            let taken = key <= recent || (click <= recent && moved <= Self.gestureWindow)
+            log.notice("Clipboard change \(taken ? "taken" : "ignored", privacy: .public): key \(key, format: .fixed(precision: 2), privacy: .public) s, click \(click, format: .fixed(precision: 2), privacy: .public) s, pointer moved \(moved, format: .fixed(precision: 2), privacy: .public) s before")
+            if taken { self.take(count) }
+        }
+    }
+
+    /// A copy made on this Mac comes right after a key press or a click. One
+    /// that arrives from another computer, through a software KVM such as
+    /// Synergy or a remote desktop that shares the clipboard, comes with the
+    /// pointer and neither, and nothing on the clipboard says where it came
+    /// from. Measured with Synergy: copies here follow a key or click within
+    /// 1.3 s, copies from the other computer by 13 s or more.
+    private static let gestureWindow: TimeInterval = 3
+    private static let settle: TimeInterval = 0.6
+
+    /// How long the pointer had been still on this Mac, as of the last look
+    /// before the clipboard changed. While it is on another computer, nothing
+    /// moves here.
+    private var movedBefore: TimeInterval = .infinity
+    private static let movements: [CGEventType] = [
+        .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel,
+    ]
+
+    private static func secondsSince(_ types: [CGEventType]) -> TimeInterval {
+        types.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? .infinity
+    }
+
+    private func take(_ count: Int) {
+        let pb = NSPasteboard.general
         if Self.passwordSeconds > 0, let (secret, temporary) = Self.copiedSecret(pb) {
             let seen = !seenSecrets.insert(secret.hashValue).inserted
             if !(temporary && seen) { onSecret?(secret) }
